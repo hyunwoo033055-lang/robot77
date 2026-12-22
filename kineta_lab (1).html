@@ -1,0 +1,4023 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KINETA LAB — 컴팩트 강화학습 스튜디오</title>
+  <style>
+    /* ── 1. 디자인 토큰 (깔끔한 과학 랩 라이트 기본 + 다크 모드 전환) ── */
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #f1f4f9;
+      --text: #0f172a;
+      --text-muted: #556275;
+      --border: #dde3ec;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --gold: #d97706;
+      --gold-soft: rgba(217, 119, 6, 0.12);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.12);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.1);
+      --purple: #6d28d9;
+      --focus: #2563eb;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 20px rgba(15, 23, 42, 0.04);
+      --r-sm: 0.5rem;
+      --r-md: 0.75rem;
+      --r-lg: 1rem;
+      --touch: 2.75rem; /* 44px 최소 터치 타깃 */
+
+      --sim-bg: #f8fafc;
+      --sim-grid: #e5ebf3;
+      --sim-floor: #94a3b8;
+      --sim-track: #e8eef5;
+      --sim-track-line: #cbd5e1;
+      --sim-robot-body: #1e293b;
+      --sim-ghost: #64748b;
+      --chart-grid: rgba(100, 116, 139, 0.18);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --surface-subtle: #18233c;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #23314d;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --purple: #a78bfa;
+      --focus: #93c5fd;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 12px 28px rgba(0, 0, 0, 0.28);
+
+      --sim-bg: #0d1526;
+      --sim-grid: #192540;
+      --sim-floor: #3e5070;
+      --sim-track: #172238;
+      --sim-track-line: #2a3b5c;
+      --sim-robot-body: #e2e8f0;
+      --sim-ghost: #94a3b8;
+      --chart-grid: rgba(148, 163, 184, 0.16);
+    }
+
+    /* ── 2. 기본 리셋 및 오버플로 방지 ── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 100%;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      overflow-x: clip;
+      font-family: "Inter", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── 3. 컴팩트 앱 셸 ── */
+    .app {
+      min-height: 100dvh;
+      width: 100%;
+      max-width: 80rem;
+      margin-inline: auto;
+      padding: clamp(0.625rem, 1.8vw, 1.125rem);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.625rem, 1.5vw, 0.875rem);
+    }
+
+    /* ── 4. 헤더 (단정하고 컴팩트한 1줄 구조) ── */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 0.5rem clamp(0.75rem, 2vw, 1rem);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: var(--r-sm);
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(0.96rem, 1.8vw, 1.125rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      margin: 0.08rem 0 0;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-chip.is-paused {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    .status-dot {
+      width: 0.42rem;
+      height: 0.42rem;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .icon-btn {
+      width: var(--touch);
+      height: var(--touch);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn[aria-pressed="true"] {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* ── 5. 시나리오 세그먼트 바 ── */
+    .scenario-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.375rem;
+      padding: 0.3rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .scen-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.42rem;
+      min-height: var(--touch);
+      padding: 0.4rem 0.7rem;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .scen-btn svg {
+      width: 1rem;
+      height: 1rem;
+      flex-shrink: 0;
+    }
+
+    .scen-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(37, 99, 235, 0.25);
+    }
+
+    /* ── 6. 메인 워크스페이스 ── */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(0.625rem, 1.6vw, 0.875rem);
+      align-items: start;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* ── 7. 시뮬레이션 카드 ── */
+    .sim-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.6rem 0.875rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-meta {
+      min-width: 0;
+      flex: 1 1 12rem;
+    }
+
+    .sim-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .sim-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .algo-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.14rem 0.45rem;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .sim-hint {
+      margin: 0.15rem 0 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 0.25rem;
+      padding: 0.2rem;
+      background: var(--surface-subtle);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      min-height: var(--touch);
+      padding: 0 0.72rem;
+      border-radius: calc(var(--r-sm) - 2px);
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      min-height: 16.5rem;
+      aspect-ratio: 16 / 10;
+      background: var(--sim-bg);
+      overflow: hidden;
+    }
+
+    .canvas-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 컴팩트 미션 배지 (캔버스 좌상단) */
+    .mission-hud {
+      position: absolute;
+      top: 0.6rem;
+      left: 0.6rem;
+      max-width: calc(100% - 1.2rem);
+      padding: 0.35rem 0.6rem;
+      border-radius: var(--r-sm);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .mission-line {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mission-line.is-done {
+      color: var(--ok);
+    }
+
+    .mission-bar {
+      width: 8.5rem;
+      max-width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .mission-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease, background-color 0.2s ease;
+    }
+
+    .mission-line.is-done + .mission-bar .mission-fill {
+      background: var(--ok);
+    }
+
+    /* 범례 배지 (캔버스 우상단) */
+    .legend-hud {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.6rem;
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.32rem 0.6rem;
+      border-radius: var(--r-sm);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .leg-dot {
+      display: inline-block;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      margin-right: 0.25rem;
+      vertical-align: middle;
+    }
+
+    /* ── 8. 컨트롤 바 ── */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      padding: 0.6rem 0.875rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .ctrl-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32rem;
+      min-height: var(--touch);
+      padding: 0.4rem 0.85rem;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-accent {
+      background: var(--gold-soft);
+      border-color: rgba(217, 119, 6, 0.35);
+      color: var(--gold);
+    }
+
+    .btn-toggle[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .speed-seg {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.25rem;
+      width: 100%;
+    }
+
+    .spd-btn {
+      min-height: var(--touch);
+      min-width: 2.55rem;
+      padding: 0 0.45rem;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .spd-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── 8.5. 세대별 성장 타임라인 스트립 ── */
+    .growth-strip {
+      padding: 0.55rem 0.875rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+
+    .growth-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .growth-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .growth-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .growth-delta {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--ok);
+      padding: 0.14rem 0.45rem;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      white-space: nowrap;
+    }
+
+    .growth-delta.is-wait {
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .live-back-btn {
+      min-height: var(--touch);
+      padding: 0 0.7rem;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
+      min-width: 0;
+    }
+
+    .ms-card {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 0.22rem;
+      min-height: var(--touch);
+      padding: 0.42rem 0.6rem;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ms-card:disabled {
+      cursor: default;
+      opacity: 0.52;
+      background: transparent;
+      border-style: dashed;
+    }
+
+    .ms-card[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .ms-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .ms-gain {
+      color: var(--ok);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .ms-score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.25rem;
+    }
+
+    .ms-score {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .ms-gen {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .ms-bar {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+
+    .ms-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .ms-card.is-base .ms-fill { background: var(--sim-ghost); }
+    .ms-card.is-best .ms-fill { background: var(--gold); }
+
+    @media (min-width: 640px) {
+      .milestone-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    /* ── 9. 우측 분석 패널 (초컴팩트 3단 구성) ── */
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.625rem, 1.5vw, 0.75rem);
+      min-width: 0;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+      min-width: 0;
+    }
+
+    @media (min-width: 540px) {
+      .kpi-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 0.55rem 0.7rem;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .kpi-label {
+      margin: 0;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-val {
+      margin: 0.12rem 0 0;
+      font-size: clamp(0.98rem, 1.9vw, 1.2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .c-accent { color: var(--accent); }
+    .c-gold { color: var(--gold); }
+    .c-ok { color: var(--ok); }
+    .c-danger { color: var(--danger); }
+
+    .analysis-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(0.625rem, 1.5vw, 0.75rem);
+      min-width: 0;
+    }
+
+    .card-body {
+      padding: 0.75rem 0.875rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .sec-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 8.5rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .chart-wrap canvas,
+    .brain-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .chart-tip {
+      position: absolute;
+      top: 0.3rem;
+      left: 0.3rem;
+      max-width: calc(100% - 0.6rem);
+      padding: 0.18rem 0.48rem;
+      border-radius: 0.35rem;
+      background: var(--text);
+      color: var(--surface);
+      font-size: 0.68rem;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 탭형 교육 패널 */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    .tab-btn {
+      min-height: var(--touch);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 0 0.35rem;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent);
+      background: var(--surface);
+      border-bottom-color: var(--accent);
+    }
+
+    /* 보상 함수 분해 막대 */
+    .reward-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .rw-row {
+      display: grid;
+      grid-template-columns: 4.9rem minmax(0, 1fr) 3.4rem;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.72rem;
+    }
+
+    .rw-name {
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rw-track {
+      height: 0.42rem;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .rw-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    .rw-fill.is-pos { background: var(--ok); }
+    .rw-fill.is-neg { background: var(--danger); }
+
+    .rw-val {
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .brain-wrap {
+      width: 100%;
+      height: 7.4rem;
+      background: var(--sim-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      overflow: hidden;
+    }
+
+    /* 실험·원리 탭 */
+    .exp-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      gap: 0.4rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 1.75rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .concept-box {
+      padding: 0.55rem 0.7rem;
+      border-radius: var(--r-sm);
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+
+    .concept-stage {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 0.15rem;
+    }
+
+    .quiz-box {
+      padding: 0.6rem 0.7rem;
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .quiz-q {
+      margin: 0;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .quiz-opt {
+      min-height: var(--touch);
+      padding: 0.4rem 0.65rem;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      text-align: left;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .quiz-opt.is-right {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .quiz-opt.is-wrong {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .quiz-fb {
+      margin: 0;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* 로그 리스트 */
+    .log-list {
+      margin: 0;
+      padding: 0 0.2rem 0 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.32rem;
+      max-height: 13.5rem;
+      overflow-y: auto;
+    }
+
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      padding: 0.38rem 0.6rem;
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--border);
+      font-size: 0.74rem;
+      overflow-wrap: anywhere;
+    }
+
+    .log-row.is-record {
+      border-left-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .log-row.is-mission {
+      border-left-color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .log-gen {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* ── 10. 미니 토스트 ── */
+    .toast {
+      position: fixed;
+      bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(0.6rem);
+      z-index: 60;
+      max-width: calc(100vw - 2rem);
+      padding: 0.48rem 0.95rem;
+      border-radius: 999px;
+      background: var(--text);
+      color: var(--surface);
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      text-align: center;
+    }
+
+    .toast.is-on {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (hover: hover) {
+      .btn:hover:not(.btn-primary):not(.btn-accent):not(.btn-toggle),
+      .btn-toggle:hover:not([aria-pressed="true"]),
+      .spd-btn:hover:not([aria-pressed="true"]),
+      .icon-btn:hover,
+      .ms-card:hover:not(:disabled):not([aria-pressed="true"]),
+      .scen-btn:hover:not([aria-pressed="true"]) {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      .btn-primary:hover {
+        filter: brightness(1.06);
+      }
+      .btn-accent:hover {
+        filter: brightness(0.97);
+      }
+    }
+
+    /* ── 11. 태블릿 (768px ~ 1023px) ── */
+    @media (min-width: 768px) {
+      .scenario-bar {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .canvas-stage {
+        min-height: 20rem;
+        aspect-ratio: 16 / 9;
+      }
+
+      .speed-seg {
+        width: auto;
+      }
+
+      .legend-hud {
+        display: inline-flex;
+      }
+
+      .analysis-pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+      }
+    }
+
+    /* ── 12. 데스크톱 (1024px+) — 한 화면 컴팩트 스튜디오 ── */
+    @media (min-width: 1024px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1.65fr) minmax(21rem, 1fr);
+      }
+
+      .canvas-stage {
+        min-height: 23rem;
+        aspect-ratio: 16 / 10;
+      }
+
+      .analysis-pair {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .chart-wrap {
+        height: 7.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 상단 헤더 -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="6" width="16" height="12" rx="3" />
+            <circle cx="9.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+            <circle cx="14.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+            <path d="M12 6V3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">KINETA LAB</h1>
+          <p class="brand-sub">직접 실험하며 배우는 강화학습·진화 시뮬레이션</p>
+        </div>
+      </div>
+
+      <div class="header-tools">
+        <div class="status-chip" id="status-chip">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">학습 중</span>
+        </div>
+        <button type="button" class="icon-btn" id="sound-btn" aria-pressed="false" aria-label="효과음 켜기" title="효과음 켜기/끄기">
+          <svg id="sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="theme-btn" aria-label="다크 모드 전환" title="테마 전환">
+          <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 4개 핵심 시나리오 탭 -->
+    <nav class="scenario-bar" aria-label="시나리오 선택">
+      <button type="button" class="scen-btn" data-scenario="walk" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="5" r="2"/><path d="m10 20 2-6 4 2v5M7 13l4-3 3 1 3 3"/></svg>
+        <span>이족 보행</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="balance" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="16" x2="14" y2="4"/><rect x="6" y="16" width="12" height="4" rx="1"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
+        <span>균형 제어</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="avoid" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 0 1 16 0"/><circle cx="12" cy="17" r="2"/><path d="m12 15 4-5"/></svg>
+        <span>LiDAR 주행</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="grasp" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h6m4 0h6"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="15" y="13" width="6" height="6" rx="1"/><path d="M6 10c0-3 3-5 6-5s6 2 6 5"/><polyline points="16 8 18 10 20 8"/></svg>
+        <span>물건 옮기기</span>
+      </button>
+    </nav>
+
+    <!-- 메인 워크스페이스 -->
+    <main class="workspace">
+      <!-- 좌측: 시뮬레이션 스테이지 -->
+      <section class="card" aria-label="실시간 물리 시뮬레이션">
+        <div class="sim-head">
+          <div class="sim-meta">
+            <div class="sim-title-row">
+              <h2 class="sim-title" id="sim-title">이족 보행</h2>
+              <span class="algo-tag" id="algo-tag">CPG + MLP 진화</span>
+            </div>
+            <p class="sim-hint" id="sim-hint">캔버스를 클릭·탭해 바람 외란을 주거나 허들을 놓아보세요.</p>
+          </div>
+          <div class="mode-switch" id="mode-switch" role="group" aria-label="상호작용 모드">
+            <button type="button" class="mode-btn" data-tool="force" aria-pressed="true">바람 외란</button>
+            <button type="button" class="mode-btn" data-tool="obstacle" aria-pressed="false">허들 배치</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="sim-stage">
+          <canvas id="sim-canvas" role="img" aria-label="강화학습 로봇 집단 시뮬레이션 캔버스"></canvas>
+
+          <div class="mission-hud" aria-live="polite">
+            <div class="mission-line" id="mission-line">
+              <span id="mission-label">미션: 8.0m 돌파</span>
+              <span class="tabular" id="mission-pct">0%</span>
+            </div>
+            <div class="mission-bar"><div class="mission-fill" id="mission-fill"></div></div>
+          </div>
+
+          <div class="legend-hud">
+            <span><i class="leg-dot" style="background: var(--accent);"></i>현재 1등</span>
+            <span><i class="leg-dot" style="background: var(--sim-ghost); opacity: 0.65;"></i>G1 기준</span>
+            <span><i class="leg-dot" style="background: var(--gold);"></i>최고 기록</span>
+          </div>
+        </div>
+
+        <!-- 시간에 따른 세대별 성장 비교 타임라인 -->
+        <div class="growth-strip" aria-label="세대별 성장 비교">
+          <div class="growth-head">
+            <span class="growth-title" id="growth-title">세대별 성장 비교 (탭하여 당시 뇌 재생)</span>
+            <div class="growth-meta">
+              <span class="growth-delta is-wait tabular" id="growth-delta">G1 완료 시 기준선 기록</span>
+              <button type="button" class="live-back-btn" id="live-back-btn" hidden>실시간 학습 복귀</button>
+            </div>
+          </div>
+          <div class="milestone-grid" id="milestone-grid"></div>
+        </div>
+
+        <div class="controls">
+          <div class="ctrl-left">
+            <button type="button" class="btn btn-primary" id="play-btn" aria-pressed="true">일시정지</button>
+            <button type="button" class="btn btn-accent" id="timelapse-btn" aria-pressed="false">타임랩스</button>
+            <button type="button" class="btn btn-toggle" id="compare-btn" aria-pressed="true">G1 비교</button>
+            <button type="button" class="btn" id="reset-btn">초기화</button>
+          </div>
+
+          <div class="speed-seg" role="group" aria-label="시뮬레이션 속도">
+            <button type="button" class="spd-btn" data-speed="1" aria-pressed="true">1x</button>
+            <button type="button" class="spd-btn" data-speed="2" aria-pressed="false">2x</button>
+            <button type="button" class="spd-btn" data-speed="4" aria-pressed="false">4x</button>
+            <button type="button" class="spd-btn" data-speed="8" aria-pressed="false">8x</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 우측: 컴팩트 KPI + 학습 곡선 + 교육 탭 -->
+      <aside class="side" aria-label="학습 분석 및 교육 패널">
+        <div class="kpi-strip">
+          <div class="kpi">
+            <p class="kpi-label">세대 (GEN)</p>
+            <p class="kpi-val tabular c-accent" id="kpi-gen">1</p>
+          </div>
+          <div class="kpi">
+            <p class="kpi-label">생존 개체</p>
+            <p class="kpi-val tabular c-ok" id="kpi-alive">14/14</p>
+          </div>
+          <div class="kpi">
+            <p class="kpi-label">최고 기록</p>
+            <p class="kpi-val tabular c-gold" id="kpi-best">0.0m</p>
+          </div>
+          <div class="kpi">
+            <p class="kpi-label">G1 대비</p>
+            <p class="kpi-val tabular c-ok" id="kpi-growth">-</p>
+          </div>
+        </div>
+
+        <div class="analysis-pair">
+          <!-- 학습 곡선 카드 -->
+          <section class="card" aria-label="세대별 학습 곡선">
+            <div class="card-body">
+              <div class="sec-head">
+                <h2 class="sec-title">학습 곡선</h2>
+                <span class="sec-sub">드래그·터치로 세대 조회</span>
+              </div>
+              <div class="chart-wrap" id="chart-box">
+                <canvas id="chart-canvas" role="img" aria-label="세대별 최고·평균 기록 변화 그래프"></canvas>
+                <div class="chart-tip tabular" id="chart-tip" hidden></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 탭형 교육 패널 (보상·뇌 / 실험·퀴즈 / 로그) -->
+          <section class="card" aria-label="교육 및 실험 패널">
+            <div class="tab-bar" role="tablist" aria-label="분석 탭">
+              <button type="button" class="tab-btn" role="tab" data-tab="brain" aria-selected="true" aria-controls="tab-brain">보상 · 뇌</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="learn" aria-selected="false" aria-controls="tab-learn">실험 · 퀴즈</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="log" aria-selected="false" aria-controls="tab-log">로그</button>
+            </div>
+
+            <div class="card-body" id="tab-brain" role="tabpanel">
+              <div class="sec-head">
+                <h3 class="sec-title">실시간 보상 분해</h3>
+                <span class="sec-sub tabular" id="rw-total">합계 +0.0</span>
+              </div>
+              <div class="reward-list" id="reward-list"></div>
+              <div class="sec-head" style="margin-top: 0.25rem;">
+                <h3 class="sec-title">신경망 활성화</h3>
+                <span class="sec-sub">입력 → 은닉 → 출력</span>
+              </div>
+              <div class="brain-wrap" id="brain-box">
+                <canvas id="brain-canvas" role="img" aria-label="1등 로봇 신경망 가중치 및 활성화 시각화"></canvas>
+              </div>
+            </div>
+
+            <div class="card-body" id="tab-learn" role="tabpanel" hidden>
+              <div class="exp-box">
+                <div class="slider-row">
+                  <div class="slider-head">
+                    <label for="mutation-slider">탐험율 (변이 강도)</label>
+                    <span class="c-accent tabular" id="mutation-label">24% · 균형</span>
+                  </div>
+                  <input type="range" id="mutation-slider" min="5" max="50" step="1" value="24" />
+                </div>
+
+                <div class="concept-box">
+                  <span class="concept-stage" id="concept-stage">단계 1 · 무작위 탐험</span>
+                  <span id="concept-text">아직 좋은 행동을 모르므로 다양한 움직임을 시도합니다.</span>
+                </div>
+
+                <div class="quiz-box">
+                  <p class="quiz-q" id="quiz-q"></p>
+                  <div class="quiz-opts" id="quiz-opts"></div>
+                  <p class="quiz-fb" id="quiz-fb" hidden></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body" id="tab-log" role="tabpanel" hidden>
+              <div class="sec-head">
+                <h3 class="sec-title">학습 이벤트 로그</h3>
+                <span class="sec-sub tabular" id="log-count">0건</span>
+              </div>
+              <ul class="log-list" id="log-list" aria-live="polite"></ul>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ── 유틸리티 헬퍼 ── */
+      const $ = (sel) => document.querySelector(sel);
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+
+      function randn() {
+        let u = 0;
+        let v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rr = Math.max(0, Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      /* ── Web Audio API 효과음 (외부 파일 미사용) ── */
+      const SFX = {
+        enabled: false,
+        ctx: null,
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled && !this.ctx) {
+            try {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            } catch (e) {
+              this.enabled = false;
+            }
+          }
+          if (this.enabled && this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.enabled;
+        },
+        tone(freq, dur = 0.08, vol = 0.03, type = "sine") {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.01);
+          } catch (e) {
+            // 오디오 제한 환경 무시
+          }
+        },
+        record() {
+          this.tone(523.25, 0.09, 0.025);
+          setTimeout(() => this.tone(659.25, 0.11, 0.025), 75);
+        },
+        mission() {
+          this.tone(523.25, 0.1, 0.03);
+          setTimeout(() => this.tone(659.25, 0.1, 0.03), 85);
+          setTimeout(() => this.tone(783.99, 0.18, 0.032), 170);
+        }
+      };
+
+      /* ── 경량 MLP 신경망 (유전 진화용) ── */
+      function createMLP(inN, hidN, outN) {
+        const s1 = Math.sqrt(2 / (inN + hidN));
+        const s2 = Math.sqrt(2 / (hidN + outN));
+        const w1 = new Float32Array(hidN * inN);
+        const b1 = new Float32Array(hidN);
+        const w2 = new Float32Array(outN * hidN);
+        const b2 = new Float32Array(outN);
+        for (let i = 0; i < w1.length; i++) w1[i] = randn() * s1;
+        for (let i = 0; i < b1.length; i++) b1[i] = randn() * 0.12;
+        for (let i = 0; i < w2.length; i++) w2[i] = randn() * s2;
+        for (let i = 0; i < b2.length; i++) b2[i] = randn() * 0.12;
+        return {
+          inN, hidN, outN, w1, b1, w2, b2,
+          lastIn: new Float32Array(inN),
+          lastHid: new Float32Array(hidN),
+          lastOut: new Float32Array(outN)
+        };
+      }
+
+      function cloneMutateMLP(src, rate, mag) {
+        const copyArr = (arr) => {
+          const out = new Float32Array(arr.length);
+          for (let i = 0; i < arr.length; i++) {
+            let v = arr[i];
+            if (rate > 0 && Math.random() < rate) v += randn() * mag;
+            out[i] = clamp(v, -3.5, 3.5);
+          }
+          return out;
+        };
+        return {
+          inN: src.inN,
+          hidN: src.hidN,
+          outN: src.outN,
+          w1: copyArr(src.w1),
+          b1: copyArr(src.b1),
+          w2: copyArr(src.w2),
+          b2: copyArr(src.b2),
+          lastIn: new Float32Array(src.inN),
+          lastHid: new Float32Array(src.hidN),
+          lastOut: new Float32Array(src.outN)
+        };
+      }
+
+      function forwardMLP(nn, input) {
+        const { inN, hidN, outN, w1, b1, w2, b2, lastIn, lastHid, lastOut } = nn;
+        for (let i = 0; i < inN; i++) lastIn[i] = input[i] || 0;
+        for (let h = 0; h < hidN; h++) {
+          let sum = b1[h];
+          const off = h * inN;
+          for (let i = 0; i < inN; i++) sum += w1[off + i] * lastIn[i];
+          lastHid[h] = Math.tanh(sum);
+        }
+        for (let o = 0; o < outN; o++) {
+          let sum = b2[o];
+          const off = o * hidN;
+          for (let h = 0; h < hidN; h++) sum += w2[off + h] * lastHid[h];
+          lastOut[o] = Math.tanh(sum);
+        }
+        return lastOut;
+      }
+
+      const SCENARIOS = {
+        walk: {
+          title: "이족 보행",
+          algo: "CPG + MLP 진화",
+          hint: "캔버스를 클릭·탭해 바람 외란을 주거나 허들을 배치해 보세요.",
+          unit: "m",
+          pop: 14,
+          maxTime: 9.0,
+          missionTarget: 8.0,
+          missionLabel: "8.0m 돌파",
+          hasModeSwitch: true,
+          tools: [
+            { id: "force", label: "바람 외란" },
+            { id: "obstacle", label: "허들 배치" }
+          ],
+          labels: ["sinφ", "cosφ", "기울기", "각속도"],
+          rewardNames: ["전진 거리", "자세 안정", "기울기 감점"],
+          quiz: {
+            q: "변이율(탐험율)을 50%로 너무 높이면 후반 세대에 어떤 일이 생길까요?",
+            opts: ["더 빨리 완벽한 걸음걸이를 찾는다", "잘 학습된 가중치가 깨져 기록이 흔들린다"],
+            ans: 1,
+            explain: "탐험이 지나치면 이미 찾은 좋은 정책(활용)까지 크게 변형되어 수렴이 어려워집니다."
+          }
+        },
+        balance: {
+          title: "균형 제어",
+          algo: "Cart-Pole 신경망",
+          hint: "막대 좌·우를 클릭·탭해 수평 외란(F)을 주고 복구 능력을 시험하세요.",
+          unit: "초",
+          pop: 16,
+          maxTime: 14.0,
+          missionTarget: 10.0,
+          missionLabel: "10.0초 유지",
+          hasModeSwitch: false,
+          labels: ["위치 x", "속도 v", "각도 θ", "각속도 ω"],
+          rewardNames: ["생존 시간", "중앙 유지", "기울기 감점"],
+          quiz: {
+            q: "카트를 중앙에 두라는 보상 없이 '안 넘어지기'만 주면 어떤 행동이 나올 수 있을까요?",
+            opts: ["항상 완벽히 중앙에 정지한다", "막대를 세운 채 레일 끝으로 계속 달아난다"],
+            ans: 1,
+            explain: "보상 함수에 중앙 유지 항이 없으면, 에이전트는 레일 밖으로 떨어지기 직전까지 한쪽으로 치우쳐 버티는 편법을 학습합니다."
+          }
+        },
+        avoid: {
+          title: "LiDAR 주행",
+          algo: "5채널 거리센서 MLP",
+          hint: "트랙 위를 탭하면 콘 장애물을 놓거나 제거할 수 있습니다.",
+          unit: "cp",
+          pop: 18,
+          maxTime: 15.0,
+          missionTarget: 24,
+          missionLabel: "24 체크포인트",
+          hasModeSwitch: false,
+          labels: ["L65°", "L32°", "정면", "R32°", "R65°", "속도"],
+          rewardNames: ["트랙 진행", "주행 속도", "벽 근접 감점"],
+          quiz: {
+            q: "학습된 자율주행 차 앞에 새 장애물 콘을 놓으면 무엇을 테스트할 수 있을까요?",
+            opts: ["학습 데이터의 용량", "처음 보는 상황에서의 일반화 능력"],
+            ans: 1,
+            explain: "강화학습에서는 외운 경로뿐 아니라 센서 입력을 보고 처음 보는 장애물을 피하는 일반화(Generalization) 능력이 핵심입니다."
+          }
+        },
+        grasp: {
+          title: "물건 옮기기",
+          algo: "2관절 파지·이송 제어",
+          hint: "상자 또는 보관함을 탭·드래그해 옮겨보세요. 로봇이 학습해 이송합니다.",
+          unit: "개",
+          pop: 16,
+          maxTime: 12.5,
+          missionTarget: 3,
+          missionLabel: "3개 옮기기",
+          hasModeSwitch: true,
+          tools: [
+            { id: "box", label: "상자 이동" },
+            { id: "bin", label: "보관함 이동" }
+          ],
+          labels: ["오차 X", "오차 Y", "파지", "cosθ₁", "sinθ₁", "θ₂"],
+          rewardNames: ["목표 접근", "파지·이송", "동작 감점"],
+          quiz: {
+            q: "물건을 들기 전과 든 후를 구분하는 '파지' 상태 입력이 없으면 어떤 문제가 생길까요?",
+            opts: ["상자 위치와 보관함 위치 중 어디로 갈지 구분하지 못한다", "로봇팔의 관절 길이가 절반으로 줄어든다"],
+            ans: 0,
+            explain: "같은 좌표에 손끝이 있어도 물건을 든 상태인지에 따라 목표(상자 vs 보관함)가 달라집니다. 상태(State) 정보가 충분해야 올바른 행동을 선택할 수 있습니다."
+          }
+        }
+      };
+
+      /* ── 전역 상태 ── */
+      const state = {
+        scenario: "walk",
+        tool: "force", // walk 모드 전용: force | obstacle
+        playing: true,
+        speed: 1,
+        mutationRate: 24, // 5 ~ 50%
+        gen: 1,
+        genTime: 0,
+        bestEver: 0,
+        missionDone: false,
+        history: [],
+        logs: [],
+        agents: [],
+        obstacles: [],
+        ripples: [],
+        forceArrow: null, // {x, y, dx, dy, life, maxLife}
+        camX: -30,
+        hoverPct: null,
+        bin: { x: 458, y: 280 },
+        spawnBox: { x: 182, y: 290, vy: 0, pinned: false },
+        fallingBoxes: [],
+        rewardBars: [
+          { val: 0, pct: 0, pos: true },
+          { val: 0, pct: 0, pos: true },
+          { val: 0, pct: 0, pos: false }
+        ],
+        // 시간에 따른 발전 비교·리플레이·타임랩스 상태
+        baselineGenome: null,
+        baselineAgent: null,
+        showBaseline: true,
+        growthStart: null,
+        milestones: [null, null, null, null], // [G1 초기, 초기 발전, 중기 도약, 최고 기록]
+        previewIdx: null,
+        previewAgent: null,
+        timelapseLeft: 0,
+        quizAnswered: null,
+        lastBrainDraw: 0,
+        lastUiDraw: 0,
+        activeTab: "brain"
+      };
+
+      /* ── 캔버스 & 테마 팔레트 ── */
+      const simCanvas = $("#sim-canvas");
+      const simCtx = simCanvas.getContext("2d");
+      const chartCanvas = $("#chart-canvas");
+      const chartCtx = chartCanvas.getContext("2d");
+      const brainCanvas = $("#brain-canvas");
+      const brainCtx = brainCanvas.getContext("2d");
+      const simStage = $("#sim-stage");
+      const chartBox = $("#chart-box");
+      const brainBox = $("#brain-box");
+
+      const sizes = {
+        sim: { w: 600, h: 375 },
+        chart: { w: 300, h: 124 },
+        brain: { w: 300, h: 118 }
+      };
+
+      let pal = {};
+      function loadPalette() {
+        const cs = getComputedStyle(document.documentElement);
+        const g = (k, f) => (cs.getPropertyValue(k) || "").trim() || f;
+        pal = {
+          bg: g("--sim-bg", "#f8fafc"),
+          grid: g("--sim-grid", "#e5ebf3"),
+          floor: g("--sim-floor", "#94a3b8"),
+          track: g("--sim-track", "#e8eef5"),
+          trackLine: g("--sim-track-line", "#cbd5e1"),
+          robot: g("--sim-robot-body", "#1e293b"),
+          ghost: g("--sim-ghost", "#64748b"),
+          text: g("--text", "#0f172a"),
+          muted: g("--text-muted", "#556275"),
+          accent: g("--accent", "#2563eb"),
+          gold: g("--gold", "#d97706"),
+          ok: g("--ok", "#059669"),
+          danger: g("--danger", "#e11d48"),
+          purple: g("--purple", "#6d28d9"),
+          chartGrid: g("--chart-grid", "rgba(100,116,139,0.18)"),
+          surface: g("--surface", "#ffffff")
+        };
+      }
+
+      /* ── 알림 및 로그 ── */
+      let toastTimer = null;
+      function toast(msg) {
+        const el = $("#toast");
+        el.textContent = msg;
+        el.classList.add("is-on");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("is-on"), 1800);
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function addLog(msg, kind = "normal") {
+        state.logs.unshift({ gen: state.gen, msg, kind });
+        if (state.logs.length > 24) state.logs.pop();
+        renderLogs();
+      }
+
+      function renderLogs() {
+        $("#log-count").textContent = `${state.logs.length}건`;
+        $("#log-list").innerHTML = state.logs.map((l) => `
+          <li class="log-row ${l.kind === "record" ? "is-record" : l.kind === "mission" ? "is-mission" : ""}">
+            <span>${escapeHtml(l.msg)}</span>
+            <span class="log-gen tabular">G${l.gen}</span>
+          </li>
+        `).join("");
+      }
+
+      function addRipple(x, y, color, maxR = 46) {
+        state.ripples.push({ x, y, r: 6, maxR, color, life: 0.42, maxLife: 0.42 });
+      }
+
+      /* ── 트랙 SDF (LiDAR 고속 거리 측정) ── */
+      const TRACK_W = 760;
+      const TRACK_H = 475;
+      const TRACK_HW = 44;
+      const TRACK_N = 48;
+      const TRACK_PTS = [];
+      for (let i = 0; i < TRACK_N; i++) {
+        const s = (i / TRACK_N) * Math.PI * 2;
+        const r = 148 + 26 * Math.cos(2 * s) + 12 * Math.sin(3 * s);
+        TRACK_PTS.push({
+          x: TRACK_W * 0.5 + Math.cos(s) * r * 1.72,
+          y: TRACK_H * 0.5 + Math.sin(s) * r * 1.12
+        });
+      }
+
+      const SDF_W = 152;
+      const SDF_H = 95;
+      const trackSDF = new Uint8Array(SDF_W * SDF_H);
+
+      function distToSeg(px, py, ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len2 = dx * dx + dy * dy || 1;
+        const t = clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1);
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      }
+
+      function nearestTrackInfo(x, y) {
+        let bestD = Infinity;
+        let bestIdx = 0;
+        for (let i = 0; i < TRACK_N; i++) {
+          const a = TRACK_PTS[i];
+          const b = TRACK_PTS[(i + 1) % TRACK_N];
+          const d = distToSeg(x, y, a.x, a.y, b.x, b.y);
+          if (d < bestD) { bestD = d; bestIdx = i; }
+        }
+        return { dist: bestD, idx: bestIdx };
+      }
+
+      (function buildSDF() {
+        for (let gy = 0; gy < SDF_H; gy++) {
+          const wy = ((gy + 0.5) / SDF_H) * TRACK_H;
+          for (let gx = 0; gx < SDF_W; gx++) {
+            const wx = ((gx + 0.5) / SDF_W) * TRACK_W;
+            trackSDF[gy * SDF_W + gx] = nearestTrackInfo(wx, wy).dist <= TRACK_HW ? 1 : 0;
+          }
+        }
+      })();
+
+      function isOnRoad(wx, wy) {
+        if (wx < 0 || wy < 0 || wx >= TRACK_W || wy >= TRACK_H) return false;
+        const gx = Math.floor((wx / TRACK_W) * SDF_W);
+        const gy = Math.floor((wy / TRACK_H) * SDF_H);
+        if (trackSDF[gy * SDF_W + gx] === 0) return false;
+        for (let i = 0; i < state.obstacles.length; i++) {
+          const ob = state.obstacles[i];
+          if (Math.hypot(wx - ob.x, wy - ob.y) < ob.r + 7) return false;
+        }
+        return true;
+      }
+
+      /* ── 에이전트 팩토리 ── */
+      function makeWalkAgent(genome = null) {
+        const g = genome || {
+          nn: createMLP(4, 5, 2),
+          freq: rand(3.5, 6.8),
+          phase: rand(1.6, 4.6),
+          hipAmp: rand(0.32, 0.8),
+          kneeAmp: rand(0.28, 0.88),
+          lean: rand(-0.14, 0.22),
+          pushGain: rand(0.65, 1.35),
+          kp: rand(5, 14),
+          kd: rand(0.9, 3.0)
+        };
+        return {
+          x: rand(-5, 5), y: 41, vx: 0, vy: 0, angle: rand(-0.06, 0.06), omega: 0,
+          t: rand(0, 0.25), prevFeet: null, alive: true, fitness: 0, maxX: 0,
+          genome: g, nn: g.nn, trail: [],
+          rw: { a: 0, b: 0, c: 0 }
+        };
+      }
+
+      function makeBalanceAgent(nn = null) {
+        return {
+          x: rand(-0.2, 0.2), vx: 0, theta: rand(-0.09, 0.09), omega: rand(-0.2, 0.2),
+          alive: true, time: 0, lastF: 0, fitness: 0,
+          nn: nn || createMLP(4, 5, 1),
+          rw: { a: 0, b: 0, c: 0 }
+        };
+      }
+
+      function makeAvoidAgent(nn = null) {
+        const p0 = TRACK_PTS[0];
+        const p1 = TRACK_PTS[1];
+        const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+        return {
+          x: p0.x + rand(-4, 4), y: p0.y + rand(-4, 4), angle: ang + rand(-0.06, 0.06),
+          speed: 78, alive: true, segIdx: 0, stallTime: 0, progress: 0, fitness: 0,
+          rays: [0, 0, 0, 0, 0], trail: [],
+          nn: nn || createMLP(6, 6, 2),
+          rw: { a: 0, b: 0, c: 0 }
+        };
+      }
+
+      const ARM_W = 640;
+      const ARM_H = 380;
+      const ARM_BX = 320;
+      const ARM_BY = 286;
+      const ARM_FLOOR_Y = 304;
+      const ARM_L1 = 104;
+      const ARM_L2 = 96;
+      const BOX_HALF = 11;
+      const BOX_REST_Y = 290;
+
+      // 물건 옮기기 초기 배치 (좌측 적재 구역, 우측 보관함)
+      function initPickPlace() {
+        state.bin = { x: 458, y: 280 };
+        state.spawnBox = { x: 182, y: BOX_REST_Y, vy: 0, pinned: false };
+        state.fallingBoxes = [];
+      }
+
+      // 보관함 반대편에 새 상자가 나타나도록 X 좌표 계산
+      function getPickupSideX() {
+        return state.bin.x >= ARM_BX
+          ? clamp(ARM_BX - rand(110, 158), 156, 224)
+          : clamp(ARM_BX + rand(110, 158), 416, 484);
+      }
+
+      function makeGraspAgent(nn = null) {
+        const a1 = -1.57;
+        const a2 = -0.15;
+        const ex = ARM_BX + Math.cos(a1) * ARM_L1;
+        const ey = ARM_BY + Math.sin(a1) * ARM_L1;
+        return {
+          a1, a2, va1: 0, va2: 0,
+          handX: ex + Math.cos(a1 + a2) * ARM_L2,
+          handY: ey + Math.sin(a1 + a2) * ARM_L2,
+          boxX: state.spawnBox.x,
+          boxY: state.spawnBox.y,
+          carrying: false,
+          grip: 0,
+          pickups: 0,
+          hits: 0,
+          stacked: [],
+          pickProxSum: 0,
+          placeProxSum: 0,
+          alive: true,
+          fitness: 0,
+          trail: [],
+          nn: nn || createMLP(6, 6, 2),
+          rw: { a: 0, b: 0, c: 0 }
+        };
+      }
+
+      function spawnPopulation() {
+        const meta = SCENARIOS[state.scenario];
+        state.agents = [];
+        for (let i = 0; i < meta.pop; i++) {
+          if (state.scenario === "walk") state.agents.push(makeWalkAgent());
+          else if (state.scenario === "balance") state.agents.push(makeBalanceAgent());
+          else if (state.scenario === "avoid") state.agents.push(makeAvoidAgent());
+          else state.agents.push(makeGraspAgent());
+        }
+        resetBaselineRunner();
+        state.genTime = 0;
+        state.camX = -30;
+      }
+
+      // 유전체/신경망 깊은 복사 및 공정 비교용 단독 에이전트 생성
+      function cloneGenome(scen, agent) {
+        if (!agent) return null;
+        if (scen === "walk") {
+          return { ...agent.genome, nn: cloneMutateMLP(agent.genome.nn, 0, 0) };
+        }
+        return { nn: cloneMutateMLP(agent.nn, 0, 0) };
+      }
+
+      function instantiateAgent(scen, genome) {
+        if (!genome) return null;
+        if (scen === "walk") {
+          const a = makeWalkAgent({ ...genome, nn: cloneMutateMLP(genome.nn, 0, 0) });
+          a.x = 0; a.y = 41; a.angle = 0; a.omega = 0; a.t = 0;
+          return a;
+        }
+        if (scen === "balance") {
+          const a = makeBalanceAgent(cloneMutateMLP(genome.nn, 0, 0));
+          a.x = 0; a.vx = 0; a.theta = 0.08; a.omega = 0;
+          return a;
+        }
+        if (scen === "avoid") {
+          const p0 = TRACK_PTS[0];
+          const p1 = TRACK_PTS[1];
+          const a = makeAvoidAgent(cloneMutateMLP(genome.nn, 0, 0));
+          a.x = p0.x; a.y = p0.y;
+          a.angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+          return a;
+        }
+        const a = makeGraspAgent(cloneMutateMLP(genome.nn, 0, 0));
+        a.boxX = state.spawnBox.x;
+        a.boxY = state.spawnBox.y;
+        return a;
+      }
+
+      function resetBaselineRunner() {
+        state.baselineAgent = state.baselineGenome
+          ? instantiateAgent(state.scenario, state.baselineGenome)
+          : null;
+      }
+
+      function formatScore(scen, val) {
+        return scen === "avoid" || scen === "grasp" ? `${Math.round(val)}` : val.toFixed(1);
+      }
+
+      function recordMilestone(slot, tag, gen, score, agent) {
+        state.milestones[slot] = {
+          tag,
+          gen,
+          score,
+          genome: cloneGenome(state.scenario, agent)
+        };
+      }
+
+      function toScore(scen, fit) {
+        if (scen === "walk") return Math.max(0, fit / 36);
+        return Math.max(0, fit);
+      }
+
+      function getBestAgentMetric(agent) {
+        if (!agent) return 0;
+        if (state.scenario === "walk") return Math.max(0, agent.maxX / 36);
+        if (state.scenario === "balance") return Math.max(0, agent.time);
+        if (state.scenario === "avoid") return Math.max(0, agent.progress);
+        return Math.max(0, agent.hits || 0);
+      }
+
+      /* ── 유전 진화 (변이율 슬라이더 + 미세조정 엘리트 전략) ── */
+      function evolveNextGen(silent = false, quietAudio = false) {
+        const meta = SCENARIOS[state.scenario];
+        const sorted = [...state.agents].sort((a, b) => b.fitness - a.fitness);
+        const champ = sorted[0];
+        const bestDisp = getBestAgentMetric(champ);
+        const avgDisp = sorted.reduce((s, a) => s + getBestAgentMetric(a), 0) / Math.max(1, sorted.length);
+
+        state.history.push({ gen: state.gen, best: bestDisp, avg: avgDisp });
+        if (state.history.length > 60) state.history.shift();
+
+        // G1 초기 기준선(동결 잔상) 및 성장 마일스톤 자동 저장
+        if (state.gen === 1 && champ) {
+          state.growthStart = bestDisp;
+          state.baselineGenome = cloneGenome(state.scenario, champ);
+          recordMilestone(0, "G1 초기", 1, bestDisp, champ);
+          if (!silent) addLog(`G1 기준선 기록: ${formatScore(state.scenario, bestDisp)}${meta.unit}`);
+        } else if (champ) {
+          // 초기 발전 (슬롯 1)
+          if (!state.milestones[1] && (state.gen >= 4 || (state.growthStart !== null && bestDisp > state.growthStart * 1.45))) {
+            recordMilestone(1, "초기 발전", state.gen, bestDisp, champ);
+            if (!silent) addLog(`성장 마일스톤 저장: G${state.gen} 초기 발전`, "mission");
+          }
+          // 중기 도약 (슬롯 2)
+          if (!state.milestones[2] && (state.gen >= 8 || bestDisp >= meta.missionTarget * 0.55)) {
+            recordMilestone(2, "중기 도약", state.gen, bestDisp, champ);
+            if (!silent) addLog(`성장 마일스톤 저장: G${state.gen} 중기 도약`, "mission");
+          }
+        }
+
+        if (bestDisp > state.bestEver) {
+          const prev = state.bestEver;
+          state.bestEver = bestDisp;
+          if (state.gen > 1 && champ) {
+            recordMilestone(3, "최고 기록", state.gen, bestDisp, champ);
+          }
+          if (!silent) {
+            if (!quietAudio) SFX.record();
+            addLog(`신기록 ${formatScore(state.scenario, bestDisp)}${meta.unit} (+${(bestDisp - prev).toFixed(state.scenario === "walk" || state.scenario === "balance" ? 1 : 0)})`, "record");
+          }
+        } else if (!silent && state.gen % 4 === 0) {
+          addLog(`세대 평균 ${avgDisp.toFixed(1)}${meta.unit} · 탐험 ${state.mutationRate}%`);
+        }
+
+        if (!state.missionDone && state.bestEver >= meta.missionTarget) {
+          state.missionDone = true;
+          if (!silent) {
+            if (!quietAudio) {
+              SFX.mission();
+              toast(`미션 달성! ${meta.missionLabel}`);
+            }
+            addLog(`미션 완료: ${meta.missionLabel}`, "mission");
+          }
+        }
+
+        const rate = state.mutationRate / 100;
+        const mag = lerp(0.18, 0.85, (state.mutationRate - 5) / 45);
+        const next = [];
+
+        for (let i = 0; i < meta.pop; i++) {
+          let parent;
+          let localRate = rate;
+          let localMag = mag;
+          if (i < 2) {
+            parent = sorted[i];
+          } else if (i < 4) {
+            // 미세조정 자식: 1등 정책 주변을 세밀히 탐색하여 꾸준한 성장 보장
+            parent = sorted[0];
+            localRate = rate * 0.45;
+            localMag = mag * 0.35;
+          } else if (i < meta.pop - 1) {
+            const pick = Math.floor(Math.pow(Math.random(), 1.85) * Math.min(4, sorted.length));
+            parent = sorted[pick];
+          } else {
+            parent = null; // 완전 탐색 개체 1대 유지
+          }
+
+          let child;
+          if (state.scenario === "walk") {
+            if (!parent) child = makeWalkAgent();
+            else if (i < 2) child = makeWalkAgent({ ...parent.genome, nn: cloneMutateMLP(parent.genome.nn, 0, 0) });
+            else {
+              const pg = parent.genome;
+              const scale = (localRate / 0.24);
+              child = makeWalkAgent({
+                nn: cloneMutateMLP(pg.nn, localRate, localMag),
+                freq: clamp(pg.freq + randn() * 0.55 * scale, 2.9, 7.6),
+                phase: clamp(pg.phase + randn() * 0.42 * scale, 0.5, 5.7),
+                hipAmp: clamp(pg.hipAmp + randn() * 0.13 * scale, 0.22, 0.9),
+                kneeAmp: clamp(pg.kneeAmp + randn() * 0.14 * scale, 0.18, 1.0),
+                lean: clamp(pg.lean + randn() * 0.06 * scale, -0.22, 0.28),
+                pushGain: clamp(pg.pushGain + randn() * 0.16 * scale, 0.5, 1.6),
+                kp: clamp(pg.kp + randn() * 1.8, 3, 20),
+                kd: clamp(pg.kd + randn() * 0.4, 0.6, 4.2)
+              });
+            }
+          } else if (state.scenario === "balance") {
+            child = !parent ? makeBalanceAgent()
+              : i < 2 ? makeBalanceAgent(cloneMutateMLP(parent.nn, 0, 0))
+              : makeBalanceAgent(cloneMutateMLP(parent.nn, localRate, localMag * 1.05));
+          } else if (state.scenario === "avoid") {
+            child = !parent ? makeAvoidAgent()
+              : i < 2 ? makeAvoidAgent(cloneMutateMLP(parent.nn, 0, 0))
+              : makeAvoidAgent(cloneMutateMLP(parent.nn, localRate, localMag * 1.05));
+          } else {
+            child = !parent ? makeGraspAgent()
+              : i < 2 ? makeGraspAgent(cloneMutateMLP(parent.nn, 0, 0))
+              : makeGraspAgent(cloneMutateMLP(parent.nn, localRate, localMag * 1.1));
+          }
+          next.push(child);
+        }
+
+        state.agents = next;
+        state.gen++;
+        state.genTime = 0;
+        state.camX = -30;
+        resetBaselineRunner();
+        if (state.scenario === "grasp") state.fallingBoxes = [];
+        if (state.timelapseLeft > 0) {
+          state.timelapseLeft--;
+          updateTimelapseUI();
+          if (state.timelapseLeft === 0) {
+            $("#status-text").textContent = state.playing ? "학습 중" : "일시정지";
+            toast(`타임랩스 완료 · 최고 ${formatScore(state.scenario, state.bestEver)}${meta.unit}`);
+          }
+        }
+        if (!silent) {
+          renderChart();
+          renderMilestones();
+          updateConceptCard();
+        }
+      }
+
+      /* ── 물리 스텝 4종 ── */
+      const WALK_L1 = 21;
+      const WALK_L2 = 21;
+
+      function walkFeet(a) {
+        const g = a.genome;
+        const nnOut = forwardMLP(a.nn, [
+          Math.sin(a.t * g.freq),
+          Math.cos(a.t * g.freq),
+          clamp(a.angle, -1.5, 1.5),
+          clamp(a.omega / 6, -1.5, 1.5)
+        ]);
+        const feet = [];
+        for (let i = 0; i < 2; i++) {
+          const p = a.t * g.freq + (i === 1 ? g.phase : 0);
+          const hipAng = a.angle + Math.sin(p) * g.hipAmp + nnOut[0] * 0.16;
+          const kneeFlex = Math.max(0, Math.cos(p)) * g.kneeAmp + 0.15 + Math.max(0, nnOut[1]) * 0.12;
+          const kx = a.x + Math.sin(hipAng) * WALK_L1;
+          const ky = a.y - Math.cos(hipAng) * WALK_L1;
+          feet.push({
+            kx, ky,
+            fx: kx + Math.sin(hipAng - kneeFlex) * WALK_L2,
+            fy: ky - Math.cos(hipAng - kneeFlex) * WALK_L2
+          });
+        }
+        return feet;
+      }
+
+      function stepWalk(dt, headless) {
+        return stepWalkList(state.agents, dt, headless, true);
+      }
+
+      function stepWalkList(list, dt, headless, isMain) {
+        let alive = 0;
+        for (const a of list) {
+          if (!a || !a.alive) continue;
+          alive++;
+          a.t += dt;
+          const feet = walkFeet(a);
+          if (!a.prevFeet) a.prevFeet = feet.map((f) => ({ fx: f.fx, fy: f.fy }));
+
+          let fxSum = 0;
+          let fySum = -310;
+          let torque = (a.genome.lean - a.angle) * a.genome.kp - a.omega * a.genome.kd;
+
+          for (let i = 0; i < 2; i++) {
+            const ft = feet[i];
+            const pf = a.prevFeet[i];
+            const fvx = clamp((ft.fx - pf.fx) / dt, -260, 260);
+            const fvy = clamp((ft.fy - pf.fy) / dt, -260, 260);
+            let groundY = 0;
+            for (const ob of state.obstacles) {
+              if (ft.fx > ob.x - ob.hw && ft.fx < ob.x + ob.hw && ft.fy < ob.h + 10) {
+                groundY = Math.max(groundY, ob.h);
+              }
+            }
+            if (ft.fy <= groundY) {
+              const pen = groundY - ft.fy;
+              const fn = Math.max(0, pen * 115 - fvy * 4.0);
+              fySum += fn;
+              fxSum += clamp(-fvx * 2.2 * a.genome.pushGain, -340, 420);
+              torque += (ft.fx - a.x) * fn * 0.0021;
+            }
+            pf.fx = ft.fx;
+            pf.fy = ft.fy;
+          }
+
+          for (const ob of state.obstacles) {
+            if (a.x + 9 > ob.x - ob.hw && a.x - 9 < ob.x + ob.hw && a.y - 18 < ob.h && a.y < ob.h + 14) {
+              a.vx *= -0.15;
+              a.omega += 3.2;
+              a.vy += 30;
+              a.x = ob.x - ob.hw - 10;
+            }
+          }
+
+          a.vx = clamp((a.vx + fxSum * dt) * 0.992, -220, 310);
+          a.vy = clamp(a.vy + fySum * dt, -360, 320);
+          a.omega = clamp(a.omega + torque * dt * 0.88, -11, 11);
+          a.x += a.vx * dt;
+          a.y += a.vy * dt;
+          a.angle += a.omega * dt;
+
+          if (a.x > a.maxX) a.maxX = a.x;
+          const posture = Math.max(0, 1 - Math.abs(a.angle) / 1.25);
+          const tiltPen = -Math.abs(a.angle) * 2.0;
+          a.rw = { a: a.maxX / 36, b: posture * 1.5, c: tiltPen };
+          a.fitness = Math.max(a.fitness, a.maxX + posture * 8);
+
+          if (a.y < 15 || Math.abs(a.angle) > 1.28) {
+            a.alive = false;
+            a.y = Math.max(13, a.y);
+            if (!headless && isMain && a === getLeader()) {
+              const p = walkToScr(a.x, a.y);
+              addRipple(p.x, p.y, pal.danger, 28);
+            }
+          }
+
+          if (!headless && a.alive && Math.random() < 0.35) {
+            a.trail.push({ x: a.x, y: a.y });
+            if (a.trail.length > 26) a.trail.shift();
+          }
+        }
+        return alive;
+      }
+
+      function stepBalance(dt, headless) {
+        return stepBalanceList(state.agents, dt, headless, true);
+      }
+
+      function stepBalanceList(list, dt, headless, isMain) {
+        const g = 9.8, M = 1.0, m = 0.14, totalM = M + m, L = 0.62, pm = m * L;
+        let alive = 0;
+        for (const a of list) {
+          if (!a || !a.alive) continue;
+          alive++;
+          const out = forwardMLP(a.nn, [
+            clamp(a.x / 2.4, -1.5, 1.5),
+            clamp(a.vx / 3.0, -1.5, 1.5),
+            clamp(a.theta / 0.5, -1.5, 1.5),
+            clamp(a.omega / 4.0, -1.5, 1.5)
+          ]);
+          const F = out[0] * 17.5;
+          a.lastF = F;
+          const cost = Math.cos(a.theta);
+          const sint = Math.sin(a.theta);
+          const tmp = (F + pm * a.omega * a.omega * sint) / totalM;
+          const thAcc = (g * sint - cost * tmp) / (L * (4 / 3 - (m * cost * cost) / totalM));
+          const xAcc = tmp - (pm * thAcc * cost) / totalM;
+
+          a.x += a.vx * dt;
+          a.vx += xAcc * dt;
+          a.theta += a.omega * dt;
+          a.omega += thAcc * dt;
+          a.time += dt;
+
+          const centerB = Math.max(0, 1 - Math.abs(a.x) / 2.4);
+          const tiltP = -Math.abs(a.theta) * 3.2;
+          a.rw = { a: a.time, b: centerB * 2.0, c: tiltP };
+          a.fitness = a.time + centerB * 0.25;
+
+          if (Math.abs(a.x) > 2.4 || Math.abs(a.theta) > 0.52) {
+            a.alive = false;
+            if (!headless && isMain && a === getLeader()) {
+              const p = balanceToScr(a);
+              addRipple(p.x, p.y, pal.danger, 30);
+            }
+          }
+        }
+        return alive;
+      }
+
+      function stepAvoid(dt, headless) {
+        return stepAvoidList(state.agents, dt, headless, true);
+      }
+
+      function stepAvoidList(list, dt, headless, isMain) {
+        const rayAng = [-1.1, -0.55, 0, 0.55, 1.1];
+        const maxR = 135;
+        let alive = 0;
+
+        for (const a of list) {
+          if (!a || !a.alive) continue;
+          alive++;
+
+          const inp = [0, 0, 0, 0, 0, clamp(a.speed / 170, 0, 1)];
+          let minRay = maxR;
+          for (let r = 0; r < 5; r++) {
+            const ang = a.angle + rayAng[r];
+            const dx = Math.cos(ang);
+            const dy = Math.sin(ang);
+            let d = 0;
+            for (d = 6; d <= maxR; d += 6) {
+              if (!isOnRoad(a.x + dx * d, a.y + dy * d)) break;
+            }
+            a.rays[r] = d;
+            inp[r] = clamp(d / maxR, 0, 1);
+            if (d < minRay) minRay = d;
+          }
+
+          const out = forwardMLP(a.nn, inp);
+          a.speed = lerp(a.speed, lerp(52, 168, (out[1] + 1) * 0.5), dt * 4.2);
+          a.angle += out[0] * 3.7 * dt;
+          a.x += Math.cos(a.angle) * a.speed * dt;
+          a.y += Math.sin(a.angle) * a.speed * dt;
+
+          const info = nearestTrackInfo(a.x, a.y);
+          const delta = (info.idx - a.segIdx + TRACK_N) % TRACK_N;
+          if (delta > 0 && delta < 8) {
+            a.progress += delta;
+            a.segIdx = info.idx;
+            a.stallTime = 0;
+          } else {
+            a.stallTime += dt;
+          }
+
+          const nearWallPen = minRay < 28 ? -(28 - minRay) / 14 : 0;
+          a.rw = { a: a.progress, b: a.speed / 60, c: nearWallPen };
+          a.fitness = a.progress;
+
+          if (!isOnRoad(a.x, a.y) || a.stallTime > 2.4) {
+            a.alive = false;
+            if (!headless && isMain && a === getLeader()) {
+              const p = fitToScr(a.x, a.y, TRACK_W, TRACK_H);
+              addRipple(p.x, p.y, pal.danger, 26);
+            }
+          }
+
+          if (!headless && a.alive && Math.random() < 0.35) {
+            a.trail.push({ x: a.x, y: a.y });
+            if (a.trail.length > 26) a.trail.shift();
+          }
+        }
+        return alive;
+      }
+
+      function stepGrasp(dt, headless) {
+        const bin = state.bin;
+        // 사용자가 공중에 놓은 기본 상자에 중력 적용
+        if (!state.spawnBox.pinned && state.spawnBox.y < BOX_REST_Y) {
+          state.spawnBox.vy = Math.min(state.spawnBox.vy + 760 * dt, 480);
+          state.spawnBox.y += state.spawnBox.vy * dt;
+          if (state.spawnBox.y >= BOX_REST_Y) {
+            state.spawnBox.y = BOX_REST_Y;
+            state.spawnBox.vy = 0;
+          }
+        }
+
+        // 보관함 안으로 떨어지는 상자 낙하 연출 갱신
+        if (!headless) {
+          for (let i = state.fallingBoxes.length - 1; i >= 0; i--) {
+            const fb = state.fallingBoxes[i];
+            fb.vy += 640 * dt;
+            fb.y += fb.vy * dt;
+            if (fb.y >= fb.targetY) {
+              fb.y = fb.targetY;
+              if (fb.targetAgent && fb.targetAgent.stacked.length < 6) {
+                fb.targetAgent.stacked.push({ dx: fb.dx, dy: fb.dy });
+              }
+              state.fallingBoxes.splice(i, 1);
+            }
+          }
+        }
+        return stepGraspList(state.agents, dt, headless, true, bin);
+      }
+
+      function stepGraspList(list, dt, headless, isMain, bin = state.bin) {
+        const leader = isMain ? getLeader() : list[0];
+
+        for (const a of list) {
+          if (!a) continue;
+          // 들기 전 상자는 사용자 드래그 및 중력과 동기화
+          if (!a.carrying && state.spawnBox.pinned) {
+            a.boxX = state.spawnBox.x;
+            a.boxY = state.spawnBox.y;
+          } else if (!a.carrying && a.boxY < BOX_REST_Y) {
+            a.boxY = Math.min(BOX_REST_Y, a.boxY + 280 * dt);
+          }
+
+          // 목표: 파지 전에는 상자 위치, 파지 후에는 보관함 상단
+          const gx = a.carrying ? bin.x : a.boxX;
+          const gy = a.carrying ? bin.y - 14 : a.boxY;
+          const dx = gx - a.handX;
+          const dy = gy - a.handY;
+          const dist = Math.hypot(dx, dy);
+
+          const out = forwardMLP(a.nn, [
+            clamp(dx / 220, -1.5, 1.5),
+            clamp(dy / 180, -1.5, 1.5),
+            a.carrying ? 1 : -1,
+            Math.cos(a.a1),
+            Math.sin(a.a1),
+            clamp(a.a2 / 2.4, -1, 1)
+          ]);
+
+          a.va1 = lerp(a.va1, out[0] * 5.2, dt * 8);
+          a.va2 = lerp(a.va2, out[1] * 6.4, dt * 8);
+          a.a1 = clamp(a.a1 + a.va1 * dt, -2.88, -0.22);
+          a.a2 = clamp(a.a2 + a.va2 * dt, -2.42, 2.42);
+
+          const ex = ARM_BX + Math.cos(a.a1) * ARM_L1;
+          const ey = ARM_BY + Math.sin(a.a1) * ARM_L1;
+          a.handX = ex + Math.cos(a.a1 + a.a2) * ARM_L2;
+          // 테이블 아래로 뚫고 들어가지 않도록 손끝 Y 제한
+          a.handY = Math.min(ARM_FLOOR_Y - 12, ey + Math.sin(a.a1 + a.a2) * ARM_L2);
+
+          const prox = Math.exp(-dist / 88);
+          if (!a.carrying) {
+            a.grip = lerp(a.grip, 0, dt * 12);
+            a.pickProxSum += prox * dt;
+
+            // 상자 가까이 도달하면 그리퍼가 닫히며 파지
+            if (dist < 26 && !state.spawnBox.pinned) {
+              a.carrying = true;
+              a.pickups++;
+              a.grip = 1;
+              if (!headless && isMain && a === leader) {
+                const sp = fitToScr(a.boxX, a.boxY, ARM_W, ARM_H);
+                addRipple(sp.x, sp.y, pal.accent, 30);
+                if (state.timelapseLeft === 0) SFX.tone(440, 0.06, 0.025);
+              }
+            }
+          } else {
+            a.grip = lerp(a.grip, 1, dt * 14);
+            a.boxX = a.handX;
+            a.boxY = Math.min(BOX_REST_Y, a.handY + 10);
+            a.placeProxSum += prox * dt;
+
+            const inBinX = Math.abs(a.handX - bin.x) < 36;
+            const inBinY = a.handY > bin.y - 42;
+            // 보관함 위/안쪽에 도달하면 상자를 내려놓고 적재
+            if (dist < 32 || (inBinX && inBinY)) {
+              const slotIdx = a.stacked.length;
+              const col = slotIdx % 2;
+              const row = Math.floor(slotIdx / 2);
+              const targetDx = (col === 0 ? -11 : 11) + rand(-2, 2);
+              const targetY = ARM_FLOOR_Y - 11 - row * 19;
+
+              if (!headless && isMain && a === leader) {
+                state.fallingBoxes.push({
+                  x: a.boxX,
+                  y: a.boxY,
+                  vy: 20,
+                  dx: targetDx,
+                  dy: 11 + row * 19,
+                  targetY,
+                  targetAgent: a
+                });
+                const bp = fitToScr(bin.x, bin.y - 6, ARM_W, ARM_H);
+                addRipple(bp.x, bp.y, pal.ok, 40);
+                if (state.timelapseLeft === 0) SFX.tone(660, 0.09, 0.035);
+              } else if (slotIdx < 6) {
+                a.stacked.push({ dx: targetDx, dy: 11 + row * 19 });
+              }
+
+              a.carrying = false;
+              a.hits++;
+              a.boxX = getPickupSideX();
+              a.boxY = BOX_REST_Y;
+            }
+          }
+
+          const energyPen = -(Math.abs(a.va1) + Math.abs(a.va2)) * 0.12;
+          const liftBonus = a.carrying ? Math.max(0, BOX_REST_Y - a.boxY) * 0.04 : 0;
+          const workScore = a.pickups * 1.6 + a.hits * 3.0 + (a.carrying ? 1.5 : 0);
+          a.rw = { a: prox * 5.0, b: workScore, c: energyPen };
+          a.fitness = a.pickProxSum * 4.5 + a.pickups * 24 + a.placeProxSum * 7.5 + liftBonus + a.hits * 65;
+
+          if (!headless && Math.random() < 0.35) {
+            a.trail.push({ x: a.handX, y: a.handY });
+            if (a.trail.length > 22) a.trail.shift();
+          }
+        }
+        return list.length;
+      }
+
+      /* ── 좌표 변환 ── */
+      function walkToScr(wx, wy) {
+        const w = sizes.sim.w;
+        const h = sizes.sim.h;
+        const sc = clamp(h / 255, 0.9, 1.8);
+        const floorY = h * 0.8;
+        return { x: (wx - state.camX) * sc + w * 0.25, y: floorY - wy * sc, sc, floorY };
+      }
+
+      function balanceToScr(a) {
+        const w = sizes.sim.w;
+        const h = sizes.sim.h;
+        const railY = h * 0.78;
+        const half = w * 0.38;
+        const cx = w * 0.5 + (a.x / 2.4) * half;
+        const len = Math.min(h * 0.46, 155);
+        return { cx, railY, x: cx + Math.sin(a.theta) * len, y: railY - 12 - Math.cos(a.theta) * len, len };
+      }
+
+      function fitToScr(wx, wy, ww, wh) {
+        const w = sizes.sim.w;
+        const h = sizes.sim.h;
+        const sc = Math.min(w / ww, h / wh) * 0.93;
+        const ox = (w - ww * sc) * 0.5;
+        const oy = (h - wh * sc) * 0.5;
+        return { x: ox + wx * sc, y: oy + wy * sc, sc, ox, oy };
+      }
+
+      function scrToFit(sx, sy, ww, wh) {
+        const w = sizes.sim.w;
+        const h = sizes.sim.h;
+        const sc = Math.min(w / ww, h / wh) * 0.93;
+        const ox = (w - ww * sc) * 0.5;
+        const oy = (h - wh * sc) * 0.5;
+        return { x: (sx - ox) / sc, y: (sy - oy) / sc };
+      }
+
+      function getLeader() {
+        if (state.previewIdx !== null && state.previewAgent) return state.previewAgent;
+        let best = state.agents[0];
+        for (const a of state.agents) {
+          if (!best || (a.alive && !best.alive) || (a.alive === best.alive && a.fitness > best.fitness)) {
+            best = a;
+          }
+        }
+        return best;
+      }
+
+      // G1 기준 잔상을 표시할지 여부 판단
+      function shouldDrawBaseline() {
+        return state.showBaseline && !!state.baselineAgent && state.previewIdx !== 0;
+      }
+
+      /* ── 사용자 직접 인터랙션 ── */
+      function onSimPointer(clientX, clientY, isDrag = false) {
+        const rect = simCanvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+
+        if (state.scenario === "grasp") {
+          const wp = scrToFit(sx, sy, ARM_W, ARM_H);
+          // 중앙 로봇 받침대와 겹치지 않도록 좌·우로 자연스럽게 회피
+          let safeX = clamp(wp.x, 140, 500);
+          if (Math.abs(safeX - ARM_BX) < 42) {
+            safeX = wp.x < ARM_BX ? ARM_BX - 42 : ARM_BX + 42;
+          }
+
+          if (state.tool === "bin") {
+            state.bin.x = safeX;
+            if (!isDrag) {
+              const p = fitToScr(state.bin.x, state.bin.y, ARM_W, ARM_H);
+              addRipple(p.x, p.y, pal.ok, 34);
+              addLog("보관함 위치 이동");
+              SFX.tone(490, 0.05, 0.025);
+            }
+          } else {
+            state.spawnBox.x = safeX;
+            state.spawnBox.y = clamp(wp.y, 150, BOX_REST_Y);
+            state.spawnBox.vy = 0;
+            state.spawnBox.pinned = true;
+            for (const a of state.agents) {
+              if (!a.carrying) {
+                a.boxX = state.spawnBox.x;
+                a.boxY = state.spawnBox.y;
+              }
+            }
+            if (!isDrag) {
+              const p = fitToScr(state.spawnBox.x, state.spawnBox.y, ARM_W, ARM_H);
+              addRipple(p.x, p.y, pal.gold, 30);
+              SFX.tone(520, 0.05, 0.025);
+            }
+          }
+          return;
+        }
+        if (isDrag) return;
+
+        if (state.scenario === "walk") {
+          if (state.tool === "obstacle") {
+            const sc = clamp(sizes.sim.h / 255, 0.9, 1.8);
+            const wx = (sx - sizes.sim.w * 0.25) / sc + state.camX;
+            state.obstacles.push({ x: wx, hw: 12, h: rand(14, 24) });
+            if (state.obstacles.length > 8) state.obstacles.shift();
+            addRipple(sx, sy, pal.gold, 28);
+            addLog("허들 장애물 배치");
+            SFX.tone(320, 0.06, 0.03);
+          } else {
+            const dir = sx >= sizes.sim.w * 0.5 ? -1 : 1;
+            let count = 0;
+            for (const a of state.agents) {
+              if (!a.alive) continue;
+              a.omega += dir * 3.1;
+              a.vx += dir * 48;
+              count++;
+            }
+            const leader = getLeader();
+            if (leader) {
+              const p = walkToScr(leader.x, leader.y);
+              state.forceArrow = { x: p.x - dir * 56, y: p.y - 16, dx: dir * 44, dy: 0, life: 0.55, maxLife: 0.55 };
+            }
+            addRipple(sx, sy, pal.accent, 38);
+            addLog(`바람 외란 주입 (생존 ${count}대 대상)`);
+            SFX.tone(240, 0.1, 0.035);
+          }
+        } else if (state.scenario === "balance") {
+          const leader = getLeader();
+          const cx = leader ? balanceToScr(leader).cx : sizes.sim.w * 0.5;
+          const dir = sx < cx ? 1 : -1;
+          for (const a of state.agents) {
+            if (!a.alive) continue;
+            a.omega += dir * 1.45;
+            a.vx += dir * 0.55;
+          }
+          if (leader) {
+            const tip = balanceToScr(leader);
+            state.forceArrow = { x: tip.x - dir * 52, y: tip.y, dx: dir * 44, dy: 0, life: 0.55, maxLife: 0.55 };
+          }
+          addRipple(sx, sy, pal.gold, 34);
+          addLog(`외란 힘 F 적용 (${dir > 0 ? "→" : "←"})`);
+          SFX.tone(280, 0.08, 0.03);
+        } else if (state.scenario === "avoid") {
+          const wp = scrToFit(sx, sy, TRACK_W, TRACK_H);
+          const idx = state.obstacles.findIndex((o) => Math.hypot(o.x - wp.x, o.y - wp.y) < 26);
+          if (idx >= 0) {
+            state.obstacles.splice(idx, 1);
+            toast("콘 장애물을 제거했습니다.");
+          } else {
+            state.obstacles.push({ x: wp.x, y: wp.y, r: 14 });
+            if (state.obstacles.length > 8) state.obstacles.shift();
+            addRipple(sx, sy, pal.gold, 28);
+            addLog("트랙 콘 장애물 배치");
+          }
+          SFX.tone(360, 0.06, 0.03);
+        }
+      }
+
+      /* ── 깔끔한 시뮬레이션 렌더링 ── */
+      function renderSim() {
+        const w = sizes.sim.w;
+        const h = sizes.sim.h;
+        simCtx.clearRect(0, 0, w, h);
+        simCtx.fillStyle = pal.bg;
+        simCtx.fillRect(0, 0, w, h);
+
+        if (state.scenario === "walk") drawWalk(simCtx, w, h);
+        else if (state.scenario === "balance") drawBalance(simCtx, w, h);
+        else if (state.scenario === "avoid") drawAvoid(simCtx, w, h);
+        else drawGrasp(simCtx, w, h);
+
+        // 힘 벡터 화살표 (교육적 피드백)
+        if (state.forceArrow && state.forceArrow.life > 0) {
+          const f = state.forceArrow;
+          const a = clamp(f.life / f.maxLife, 0, 1);
+          simCtx.save();
+          simCtx.globalAlpha = a;
+          simCtx.strokeStyle = pal.gold;
+          simCtx.fillStyle = pal.gold;
+          simCtx.lineWidth = 3;
+          simCtx.lineCap = "round";
+          simCtx.beginPath();
+          simCtx.moveTo(f.x, f.y);
+          simCtx.lineTo(f.x + f.dx, f.y + f.dy);
+          simCtx.stroke();
+          const ang = Math.atan2(f.dy, f.dx);
+          const hx = f.x + f.dx;
+          const hy = f.y + f.dy;
+          simCtx.beginPath();
+          simCtx.moveTo(hx, hy);
+          simCtx.lineTo(hx - Math.cos(ang - 0.5) * 9, hy - Math.sin(ang - 0.5) * 9);
+          simCtx.lineTo(hx - Math.cos(ang + 0.5) * 9, hy - Math.sin(ang + 0.5) * 9);
+          simCtx.closePath();
+          simCtx.fill();
+          simCtx.font = "800 12px sans-serif";
+          simCtx.textAlign = "center";
+          simCtx.fillText("F", f.x + f.dx * 0.5, f.y - 9);
+          simCtx.restore();
+          if (state.playing) f.life -= 0.016;
+        }
+
+        // 미세 리플 이펙트
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const rp = state.ripples[i];
+          const a = clamp(rp.life / rp.maxLife, 0, 1);
+          rp.r = lerp(rp.maxR, 6, a);
+          simCtx.save();
+          simCtx.strokeStyle = rp.color;
+          simCtx.globalAlpha = a * 0.75;
+          simCtx.lineWidth = 2;
+          simCtx.beginPath();
+          simCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          simCtx.stroke();
+          simCtx.restore();
+          if (state.playing) rp.life -= 0.016;
+          if (rp.life <= 0) state.ripples.splice(i, 1);
+        }
+      }
+
+      function drawWalk(ctx, w, h) {
+        const leader = getLeader();
+        if (leader) state.camX = lerp(state.camX, leader.x - 10, 0.08);
+        const sc = clamp(h / 255, 0.9, 1.8);
+        const floorY = h * 0.8;
+
+        // 정돈된 눈금 배경
+        const gridStep = 44;
+        const ox = ((-state.camX * sc * 0.5) % gridStep + gridStep) % gridStep;
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = ox; x < w; x += gridStep) { ctx.moveTo(x, 0); ctx.lineTo(x, floorY); }
+        for (let y = floorY % gridStep; y < floorY; y += gridStep) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+        ctx.stroke();
+
+        // 거리 마커 (2m 간격)
+        ctx.fillStyle = pal.track;
+        ctx.fillRect(0, floorY, w, h - floorY);
+        ctx.strokeStyle = pal.floor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        ctx.lineTo(w, floorY);
+        ctx.stroke();
+
+        ctx.font = "600 10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        for (let m = 0; m <= 60; m += 2) {
+          const sx = (m * 36 - state.camX) * sc + w * 0.25;
+          if (sx < -30 || sx > w + 30) continue;
+          ctx.strokeStyle = pal.floor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(sx, floorY);
+          ctx.lineTo(sx, floorY + 7);
+          ctx.stroke();
+          ctx.fillStyle = pal.muted;
+          ctx.fillText(`${m}m`, sx, floorY + 19);
+        }
+
+        // 미션 목표선 (8.0m)
+        const targetX = (SCENARIOS.walk.missionTarget * 36 - state.camX) * sc + w * 0.25;
+        if (targetX > -20 && targetX < w + 20) {
+          ctx.save();
+          ctx.strokeStyle = pal.ok;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(targetX, 16);
+          ctx.lineTo(targetX, floorY);
+          ctx.stroke();
+          ctx.fillStyle = pal.ok;
+          ctx.font = "700 10px ui-monospace, monospace";
+          ctx.fillText("GOAL", targetX, 12);
+          ctx.restore();
+        }
+
+        // 최고 기록 깃발 (BEST)
+        if (state.bestEver > 0.2) {
+          const bx = (state.bestEver * 36 - state.camX) * sc + w * 0.25;
+          if (bx > -20 && bx < w + 20) {
+            ctx.save();
+            ctx.strokeStyle = pal.gold;
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(bx, 28);
+            ctx.lineTo(bx, floorY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = pal.gold;
+            roundRectPath(ctx, bx, 28, 34, 15, 3);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 9px ui-monospace, monospace";
+            ctx.fillText("BEST", bx + 17, 39);
+            ctx.restore();
+          }
+        }
+
+        // 배치된 허들 장애물
+        for (const ob of state.obstacles) {
+          const pLeft = walkToScr(ob.x - ob.hw, ob.h);
+          const pRight = walkToScr(ob.x + ob.hw, 0);
+          ctx.fillStyle = pal.gold;
+          roundRectPath(ctx, pLeft.x, pLeft.y, pRight.x - pLeft.x, pRight.y - pLeft.y, 3);
+          ctx.fill();
+          ctx.strokeStyle = pal.robot;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+        ctx.textAlign = "start";
+
+        // 탐험 집단 (고스트 먼저) → G1 비교 잔상 → 1등 챔피언 맨 위
+        const activeList = state.previewIdx !== null && state.previewAgent ? [state.previewAgent] : state.agents;
+        const sorted = [...activeList].sort((a, b) => (a === leader ? 1 : b === leader ? -1 : 0));
+
+        if (shouldDrawBaseline()) {
+          const ga = state.baselineAgent;
+          const gp = walkToScr(ga.x, ga.y);
+          if (gp.x > -70 && gp.x < w + 70) {
+            ctx.save();
+            ctx.globalAlpha = 0.52;
+            ctx.setLineDash([4, 3]);
+            walkFeet(ga).forEach((ft) => {
+              const ks = walkToScr(ft.kx, ft.ky);
+              const fs = walkToScr(ft.fx, ft.fy);
+              ctx.strokeStyle = pal.ghost;
+              ctx.lineWidth = 2.6;
+              ctx.lineCap = "round";
+              ctx.beginPath(); ctx.moveTo(gp.x, gp.y); ctx.lineTo(ks.x, ks.y); ctx.lineTo(fs.x, fs.y); ctx.stroke();
+            });
+            ctx.setLineDash([]);
+            ctx.save();
+            ctx.translate(gp.x, gp.y);
+            ctx.rotate(ga.angle);
+            ctx.strokeStyle = pal.ghost;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([3, 3]);
+            roundRectPath(ctx, -8 * sc, -21 * sc, 16 * sc, 23 * sc, 5 * sc);
+            ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = pal.muted;
+            ctx.font = "800 10px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(ga.alive ? "G1" : `G1 · ${(ga.maxX / 36).toFixed(1)}m`, gp.x, gp.y - 26 * sc);
+            ctx.restore();
+          }
+        }
+
+        for (const a of sorted) {
+          const isLead = a === leader;
+          const p = walkToScr(a.x, a.y);
+          if (p.x < -70 || p.x > w + 70) continue;
+
+          if (isLead && a.trail.length > 1) {
+            ctx.strokeStyle = pal.accent;
+            ctx.globalAlpha = 0.25;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            a.trail.forEach((tp, i) => {
+              const s = walkToScr(tp.x, tp.y);
+              if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
+            });
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = isLead ? 1 : a.alive ? 0.16 : 0.06;
+          const feet = walkFeet(a);
+
+          // 다리
+          feet.forEach((ft, idx) => {
+            const ks = walkToScr(ft.kx, ft.ky);
+            const fs = walkToScr(ft.fx, ft.fy);
+            ctx.strokeStyle = isLead ? (idx === 0 ? pal.accent : pal.robot) : pal.ghost;
+            ctx.lineWidth = isLead ? 4.8 : 2.8;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(ks.x, ks.y);
+            ctx.lineTo(fs.x, fs.y);
+            ctx.stroke();
+
+            if (isLead) {
+              ctx.fillStyle = pal.surface;
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.arc(ks.x, ks.y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+          });
+
+          // 몸통 & 센서 바이저
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(a.angle);
+          ctx.fillStyle = isLead ? pal.accent : pal.ghost;
+          roundRectPath(ctx, -8 * sc, -21 * sc, 16 * sc, 23 * sc, 5 * sc);
+          ctx.fill();
+          if (isLead) {
+            ctx.fillStyle = "#ffffff";
+            roundRectPath(ctx, 1 * sc, -16 * sc, 5.5 * sc, 4 * sc, 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawBalance(ctx, w, h) {
+        const railY = h * 0.78;
+        const half = w * 0.38;
+        const leader = getLeader();
+
+        // 배경 격자
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = -4; i <= 4; i++) {
+          const gx = w * 0.5 + (i / 4) * half;
+          ctx.moveTo(gx, h * 0.16);
+          ctx.lineTo(gx, railY);
+        }
+        for (let y = railY - 44; y >= h * 0.16; y -= 44) {
+          ctx.moveTo(w * 0.5 - half, y);
+          ctx.lineTo(w * 0.5 + half, y);
+        }
+        ctx.stroke();
+
+        // 중앙 기준선
+        ctx.save();
+        ctx.strokeStyle = pal.ok;
+        ctx.globalAlpha = 0.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, h * 0.16);
+        ctx.lineTo(w * 0.5, railY);
+        ctx.stroke();
+        ctx.restore();
+
+        // 수평 레일 및 좌·우 한계 스토퍼
+        ctx.strokeStyle = pal.floor;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5 - half, railY);
+        ctx.lineTo(w * 0.5 + half, railY);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.danger;
+        ctx.fillRect(w * 0.5 - half - 3, railY - 12, 5, 24);
+        ctx.fillRect(w * 0.5 + half - 2, railY - 12, 5, 24);
+
+        ctx.fillStyle = pal.muted;
+        ctx.font = "600 10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("-2.4m", w * 0.5 - half, railY + 24);
+        ctx.fillText("0", w * 0.5, railY + 24);
+        ctx.fillText("+2.4m", w * 0.5 + half, railY + 24);
+        ctx.textAlign = "start";
+
+        const activeList = state.previewIdx !== null && state.previewAgent ? [state.previewAgent] : state.agents;
+        const sorted = [...activeList].sort((a, b) => (a === leader ? 1 : b === leader ? -1 : 0));
+
+        if (shouldDrawBaseline()) {
+          const ga = state.baselineAgent;
+          const gp = balanceToScr(ga);
+          ctx.save();
+          ctx.globalAlpha = 0.5;
+          ctx.strokeStyle = pal.ghost;
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 2;
+          roundRectPath(ctx, gp.cx - 22, gp.railY - 16, 44, 16, 5);
+          ctx.stroke();
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(gp.cx, gp.railY - 11); ctx.lineTo(gp.x, gp.y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = pal.muted;
+          ctx.font = "800 10px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(ga.alive ? "G1" : `G1 · ${ga.time.toFixed(1)}초`, gp.x, gp.y - 11);
+          ctx.restore();
+        }
+
+        for (const a of sorted) {
+          const isLead = a === leader;
+          const p = balanceToScr(a);
+          ctx.globalAlpha = isLead ? 1 : a.alive ? 0.14 : 0.05;
+
+          // 카트
+          ctx.fillStyle = isLead ? pal.robot : pal.ghost;
+          roundRectPath(ctx, p.cx - 22, p.railY - 16, 44, 16, 5);
+          ctx.fill();
+
+          // 막대
+          const danger = Math.abs(a.theta) > 0.32;
+          ctx.strokeStyle = isLead ? (danger ? pal.danger : pal.accent) : pal.ghost;
+          ctx.lineWidth = isLead ? 6 : 3;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(p.cx, p.railY - 11); ctx.lineTo(p.x, p.y); ctx.stroke();
+
+          if (isLead) {
+            ctx.fillStyle = pal.surface;
+            ctx.strokeStyle = danger ? pal.danger : pal.accent;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // 실시간 제어력 화살표
+            const fx = clamp((a.lastF / 17.5) * 44, -44, 44);
+            if (Math.abs(fx) > 3) {
+              ctx.strokeStyle = pal.ok;
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.moveTo(p.cx, p.railY + 14);
+              ctx.lineTo(p.cx + fx, p.railY + 14);
+              ctx.stroke();
+              ctx.fillStyle = pal.ok;
+              ctx.font = "600 10px ui-monospace, monospace";
+              ctx.textAlign = "center";
+              ctx.fillText(`u = ${a.lastF >= 0 ? "+" : ""}${a.lastF.toFixed(1)}N`, p.cx, p.railY + 30);
+              ctx.textAlign = "start";
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawAvoid(ctx, w, h) {
+        const tf = fitToScr(0, 0, TRACK_W, TRACK_H);
+        const sc = tf.sc;
+        const leader = getLeader();
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        TRACK_PTS.forEach((pt, i) => {
+          const sx = tf.ox + pt.x * sc;
+          const sy = tf.oy + pt.y * sc;
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+
+        // 트랙 경계 · 노면 · 중앙 점선
+        ctx.strokeStyle = pal.trackLine;
+        ctx.lineWidth = (TRACK_HW * 2 + 6) * sc;
+        ctx.stroke();
+        ctx.strokeStyle = pal.track;
+        ctx.lineWidth = TRACK_HW * 2 * sc;
+        ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = pal.floor;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([7, 7]);
+        ctx.stroke();
+        ctx.restore();
+
+        // 출발선 마커
+        const p0 = TRACK_PTS[0];
+        const p1 = TRACK_PTS[1];
+        const sAng = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI * 0.5;
+        const s0x = tf.ox + p0.x * sc;
+        const s0y = tf.oy + p0.y * sc;
+        ctx.strokeStyle = pal.ok;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(s0x - Math.cos(sAng) * TRACK_HW * 0.85 * sc, s0y - Math.sin(sAng) * TRACK_HW * 0.85 * sc);
+        ctx.lineTo(s0x + Math.cos(sAng) * TRACK_HW * 0.85 * sc, s0y + Math.sin(sAng) * TRACK_HW * 0.85 * sc);
+        ctx.stroke();
+
+        // 배치된 콘 장애물
+        for (const ob of state.obstacles) {
+          const ox = tf.ox + ob.x * sc;
+          const oy = tf.oy + ob.y * sc;
+          ctx.fillStyle = pal.gold;
+          ctx.beginPath();
+          ctx.arc(ox, oy, ob.r * sc, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(ox, oy, ob.r * sc * 0.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const activeList = state.previewIdx !== null && state.previewAgent ? [state.previewAgent] : state.agents;
+        const sorted = [...activeList].sort((a, b) => (a === leader ? 1 : b === leader ? -1 : 0));
+
+        if (shouldDrawBaseline()) {
+          const ga = state.baselineAgent;
+          const gsx = tf.ox + ga.x * sc;
+          const gsy = tf.oy + ga.y * sc;
+          ctx.save();
+          if (ga.trail.length > 1) {
+            ctx.strokeStyle = pal.ghost;
+            ctx.globalAlpha = 0.35;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ga.trail.forEach((tp, i) => {
+              const px = tf.ox + tp.x * sc;
+              const py = tf.oy + tp.y * sc;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.translate(gsx, gsy);
+          ctx.rotate(ga.angle);
+          ctx.globalAlpha = 0.65;
+          ctx.strokeStyle = pal.ghost;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([3, 2]);
+          roundRectPath(ctx, -9 * sc, -5.5 * sc, 18 * sc, 11 * sc, 3.5 * sc);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = pal.muted;
+          ctx.font = "800 10px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("G1", gsx, gsy - 11);
+          ctx.textAlign = "start";
+        }
+
+        for (const a of sorted) {
+          const isLead = a === leader;
+          const sx = tf.ox + a.x * sc;
+          const sy = tf.oy + a.y * sc;
+
+          if (isLead && a.trail.length > 1) {
+            ctx.strokeStyle = pal.accent;
+            ctx.globalAlpha = 0.28;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            a.trail.forEach((tp, i) => {
+              const px = tf.ox + tp.x * sc;
+              const py = tf.oy + tp.y * sc;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            // LiDAR 센서 빔
+            const rayAng = [-1.1, -0.55, 0, 0.55, 1.1];
+            for (let r = 0; r < 5; r++) {
+              const ang = a.angle + rayAng[r];
+              const d = a.rays[r] * sc;
+              const ex = sx + Math.cos(ang) * d;
+              const ey = sy + Math.sin(ang) * d;
+              ctx.strokeStyle = a.rays[r] < 40 ? pal.danger : pal.ok;
+              ctx.globalAlpha = 0.65;
+              ctx.lineWidth = 1.4;
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+              ctx.fillStyle = a.rays[r] < 40 ? pal.danger : pal.ok;
+              ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(a.angle);
+          ctx.globalAlpha = isLead ? 1 : a.alive ? 0.24 : 0.08;
+          ctx.fillStyle = isLead ? pal.accent : pal.ghost;
+          roundRectPath(ctx, -9 * sc, -5.5 * sc, 18 * sc, 11 * sc, 3.5 * sc);
+          ctx.fill();
+          if (isLead) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(2 * sc, -3 * sc, 4.5 * sc, 6 * sc);
+          }
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawGrasp(ctx, w, h) {
+        const tf = fitToScr(0, 0, ARM_W, ARM_H);
+        const sc = tf.sc;
+        const bx = tf.ox + ARM_BX * sc;
+        const by = tf.oy + ARM_BY * sc;
+        const fy = tf.oy + ARM_FLOOR_Y * sc;
+        const leader = getLeader();
+
+        // 정돈된 배경 눈금
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = tf.ox + 80 * sc; x <= tf.ox + (ARM_W - 80) * sc; x += 48 * sc) {
+          ctx.moveTo(x, tf.oy + 44 * sc); ctx.lineTo(x, fy);
+        }
+        for (let y = fy; y >= tf.oy + 44 * sc; y -= 48 * sc) {
+          ctx.moveTo(tf.ox + 40 * sc, y); ctx.lineTo(tf.ox + (ARM_W - 40) * sc, y);
+        }
+        ctx.stroke();
+
+        // 작업 반경 가이드 원
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(bx, by, (ARM_L1 + ARM_L2 - 14) * sc, -Math.PI + 0.08, -0.08);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 작업대 표면
+        ctx.fillStyle = pal.track;
+        ctx.fillRect(0, fy, w, h - fy);
+        ctx.strokeStyle = pal.floor;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(w, fy); ctx.stroke();
+
+        // 좌측(또는 반대편) 적재 구역 패드 (PICK)
+        const pickX = tf.ox + (leader ? (leader.carrying ? state.spawnBox.x : leader.boxX) : state.spawnBox.x) * sc;
+        ctx.fillStyle = pal.gold;
+        ctx.globalAlpha = 0.22;
+        roundRectPath(ctx, pickX - 24 * sc, fy - 4 * sc, 48 * sc, 4 * sc, 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = pal.muted;
+        ctx.font = `700 ${Math.max(9, Math.round(10 * sc))}px ui-monospace, monospace`;
+        ctx.textAlign = "center";
+        ctx.fillText("PICK", pickX, fy + 16 * sc);
+
+        // 보관함 (PLACE)
+        const binSx = tf.ox + state.bin.x * sc;
+        const binW = 58 * sc;
+        const binH = 36 * sc;
+        ctx.fillStyle = pal.ok;
+        ctx.globalAlpha = 0.1;
+        ctx.fillRect(binSx - binW * 0.5, fy - binH, binW, binH);
+        ctx.globalAlpha = 1;
+
+        // 상자 그리기 헬퍼
+        const drawCrate = (cx, cy, size, color, alpha = 1) => {
+          const half = size * 0.5;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = color;
+          roundRectPath(ctx, cx - half, cy - half, size, size, 3.5 * sc);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - half + 4 * sc, cy - half + 4 * sc);
+          ctx.lineTo(cx + half - 4 * sc, cy - half + 4 * sc);
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        // 보관함에 쌓인 완료 상자들
+        if (leader) {
+          for (const st of leader.stacked) {
+            drawCrate(binSx + st.dx * sc, fy - st.dy * sc, 18 * sc, pal.ok, 0.9);
+          }
+        }
+        // 낙하 중인 상자
+        for (const fb of state.fallingBoxes) {
+          drawCrate(tf.ox + fb.x * sc, tf.oy + fb.y * sc, 19 * sc, pal.ok, 0.95);
+        }
+
+        // 열린 상단 U자 보관함 테두리
+        ctx.strokeStyle = pal.ok;
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(binSx - binW * 0.5, fy - binH);
+        ctx.lineTo(binSx - binW * 0.5, fy);
+        ctx.lineTo(binSx + binW * 0.5, fy);
+        ctx.lineTo(binSx + binW * 0.5, fy - binH);
+        ctx.stroke();
+        ctx.fillStyle = pal.ok;
+        ctx.font = `700 ${Math.max(9, Math.round(10 * sc))}px ui-monospace, monospace`;
+        ctx.textAlign = "center";
+        ctx.fillText("PLACE", binSx, fy + 16 * sc);
+
+        // 집단 로봇팔 렌더링 (고스트 먼저 → G1 기준 잔상 → 1등 챔피언 맨 위)
+        const activeList = state.previewIdx !== null && state.previewAgent ? [state.previewAgent] : state.agents;
+        const sorted = [...activeList].sort((a, b) => (a === leader ? 1 : b === leader ? -1 : 0));
+
+        if (shouldDrawBaseline()) {
+          const ga = state.baselineAgent;
+          const gex = bx + Math.cos(ga.a1) * ARM_L1 * sc;
+          const gey = by + Math.sin(ga.a1) * ARM_L1 * sc;
+          const ghx = tf.ox + ga.handX * sc;
+          const ghy = tf.oy + ga.handY * sc;
+          ctx.save();
+          ctx.globalAlpha = 0.45;
+          ctx.strokeStyle = pal.ghost;
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 4 * sc;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(gex, gey); ctx.lineTo(ghx, ghy); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = pal.muted;
+          ctx.font = "800 10px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`G1 · ${ga.hits}개`, ghx, ghy - 12 * sc);
+          ctx.restore();
+        }
+
+        for (const a of sorted) {
+          const isLead = a === leader;
+          const ex = bx + Math.cos(a.a1) * ARM_L1 * sc;
+          const ey = by + Math.sin(a.a1) * ARM_L1 * sc;
+          const hx = tf.ox + a.handX * sc;
+          const hy = tf.oy + a.handY * sc;
+
+          if (isLead && a.trail.length > 1) {
+            ctx.strokeStyle = a.carrying ? pal.ok : pal.accent;
+            ctx.globalAlpha = 0.24;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            a.trail.forEach((tp, i) => {
+              const px = tf.ox + tp.x * sc;
+              const py = tf.oy + tp.y * sc;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = isLead ? 1 : 0.11;
+          ctx.strokeStyle = isLead ? pal.accent : pal.ghost;
+          ctx.lineWidth = isLead ? 8 * sc : 3.5 * sc;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
+
+          ctx.strokeStyle = isLead ? pal.robot : pal.ghost;
+          ctx.lineWidth = isLead ? 6.5 * sc : 3 * sc;
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+
+          if (!isLead && a.carrying) {
+            ctx.globalAlpha = 0.3;
+            ctx.fillStyle = pal.ok;
+            ctx.beginPath(); ctx.arc(hx, hy, 4.5 * sc, 0, Math.PI * 2); ctx.fill();
+          }
+
+          if (isLead) {
+            ctx.globalAlpha = 1;
+            // 팔꿈치 관절
+            ctx.fillStyle = pal.surface;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(ex, ey, 5.5 * sc, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // 평행 집게 그리퍼 (파지 전 열림, 파지 중 상자 폭에 맞게 닫힘)
+            const spread = lerp(15.5, 11.8, a.grip) * sc;
+            ctx.strokeStyle = a.carrying ? pal.ok : pal.robot;
+            ctx.lineWidth = 3 * sc;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(hx - spread, hy + 2 * sc);
+            ctx.lineTo(hx + spread, hy + 2 * sc);
+            ctx.moveTo(hx - spread, hy + 2 * sc);
+            ctx.lineTo(hx - spread, hy + 16 * sc);
+            ctx.moveTo(hx + spread, hy + 2 * sc);
+            ctx.lineTo(hx + spread, hy + 16 * sc);
+            ctx.stroke();
+
+            // 손목 회전축
+            ctx.fillStyle = a.carrying ? pal.ok : pal.accent;
+            ctx.beginPath(); ctx.arc(hx, hy, 5.8 * sc, 0, Math.PI * 2); ctx.fill();
+
+            // 1등 로봇의 현재 작업 상자
+            drawCrate(
+              tf.ox + a.boxX * sc,
+              tf.oy + a.boxY * sc,
+              BOX_HALF * 2 * sc,
+              a.carrying ? pal.ok : pal.gold,
+              1
+            );
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // 중앙 로봇 받침대
+        ctx.fillStyle = pal.robot;
+        roundRectPath(ctx, bx - 24 * sc, by - 4 * sc, 48 * sc, fy - (by - 4 * sc), 6 * sc);
+        ctx.fill();
+        ctx.fillStyle = pal.surface;
+        ctx.beginPath(); ctx.arc(bx, by + 3 * sc, 4.5 * sc, 0, Math.PI * 2); ctx.fill();
+      }
+
+      /* ── 학습 곡선 차트 (테마 연동 + 터치/드래그 조회) ── */
+      function renderChart() {
+        const w = sizes.chart.w;
+        const h = sizes.chart.h;
+        chartCtx.clearRect(0, 0, w, h);
+
+        const padL = 32, padR = 10, padT = 12, padB = 20;
+        const pw = Math.max(10, w - padL - padR);
+        const ph = Math.max(10, h - padT - padB);
+        const data = state.history;
+        const maxVal = Math.max(4, ...data.map((d) => d.best)) * 1.18;
+
+        chartCtx.strokeStyle = pal.chartGrid;
+        chartCtx.font = "600 9px ui-monospace, monospace";
+        chartCtx.textAlign = "right";
+        chartCtx.textBaseline = "middle";
+        [0, 0.5, 1].forEach((f) => {
+          const y = padT + ph - f * ph;
+          chartCtx.beginPath(); chartCtx.moveTo(padL, y); chartCtx.lineTo(padL + pw, y); chartCtx.stroke();
+          chartCtx.fillStyle = pal.muted;
+          chartCtx.fillText((maxVal * f).toFixed(0), padL - 5, y);
+        });
+
+        if (data.length < 1) {
+          chartCtx.fillStyle = pal.muted;
+          chartCtx.textAlign = "center";
+          chartCtx.fillText("1세대 완료 또는 +5세대 스킵 후 표시", padL + pw * 0.5, padT + ph * 0.5);
+          $("#chart-tip").hidden = true;
+          return;
+        }
+
+        const xOf = (i) => (data.length === 1 ? padL + pw * 0.5 : padL + (i / (data.length - 1)) * pw);
+        const yOf = (v) => padT + ph - (v / maxVal) * ph;
+
+        // 평균선 (점선)
+        chartCtx.strokeStyle = pal.purple;
+        chartCtx.lineWidth = 1.5;
+        chartCtx.setLineDash([3, 3]);
+        chartCtx.beginPath();
+        data.forEach((d, i) => {
+          const x = xOf(i), y = yOf(d.avg);
+          if (i === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+        });
+        chartCtx.stroke();
+        chartCtx.setLineDash([]);
+
+        // 최고선 (그라데이션 영역 + 실선)
+        const grad = chartCtx.createLinearGradient(0, padT, 0, padT + ph);
+        grad.addColorStop(0, "rgba(37, 99, 235, 0.2)");
+        grad.addColorStop(1, "rgba(37, 99, 235, 0)");
+        chartCtx.fillStyle = grad;
+        chartCtx.beginPath();
+        data.forEach((d, i) => {
+          const x = xOf(i), y = yOf(d.best);
+          if (i === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+        });
+        chartCtx.lineTo(xOf(data.length - 1), padT + ph);
+        chartCtx.lineTo(xOf(0), padT + ph);
+        chartCtx.closePath();
+        chartCtx.fill();
+
+        chartCtx.strokeStyle = pal.accent;
+        chartCtx.lineWidth = 2.2;
+        chartCtx.beginPath();
+        data.forEach((d, i) => {
+          const x = xOf(i), y = yOf(d.best);
+          if (i === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+        });
+        chartCtx.stroke();
+
+        // 성장 마일스톤 마커 점 표시 (학습 곡선과 타임라인 카드 연결)
+        state.milestones.forEach((ms, mIdx) => {
+          if (!ms) return;
+          const dIdx = data.findIndex((d) => d.gen === ms.gen);
+          if (dIdx < 0) return;
+          const mx = xOf(dIdx);
+          const my = yOf(data[dIdx].best);
+          chartCtx.fillStyle = mIdx === 0 ? pal.ghost : mIdx === 3 ? pal.gold : pal.ok;
+          chartCtx.strokeStyle = pal.surface;
+          chartCtx.lineWidth = 1.6;
+          chartCtx.beginPath();
+          chartCtx.arc(mx, my, 4, 0, Math.PI * 2);
+          chartCtx.fill();
+          chartCtx.stroke();
+        });
+
+        // X축 시작/끝 세대 라벨
+        chartCtx.fillStyle = pal.muted;
+        chartCtx.textBaseline = "top";
+        chartCtx.textAlign = "left";
+        chartCtx.fillText(`G${data[0].gen}`, padL, padT + ph + 5);
+        chartCtx.textAlign = "right";
+        chartCtx.fillText(`G${data[data.length - 1].gen}`, padL + pw, padT + ph + 5);
+
+        if (state.hoverPct !== null) {
+          const idx = clamp(Math.round(state.hoverPct * (data.length - 1)), 0, data.length - 1);
+          const d = data[idx];
+          const hx = xOf(idx), hy = yOf(d.best);
+          chartCtx.strokeStyle = pal.muted;
+          chartCtx.setLineDash([2, 2]);
+          chartCtx.beginPath(); chartCtx.moveTo(hx, padT); chartCtx.lineTo(hx, padT + ph); chartCtx.stroke();
+          chartCtx.setLineDash([]);
+          chartCtx.fillStyle = pal.accent;
+          chartCtx.beginPath(); chartCtx.arc(hx, hy, 4, 0, Math.PI * 2); chartCtx.fill();
+
+          const u = SCENARIOS[state.scenario].unit;
+          const tip = $("#chart-tip");
+          tip.hidden = false;
+          tip.textContent = `G${d.gen} · 최고 ${formatScore(state.scenario, d.best)}${u} / 평균 ${d.avg.toFixed(1)}${u}`;
+        } else {
+          $("#chart-tip").hidden = true;
+        }
+      }
+
+      /* ── 컴팩트 신경망 활성화 뷰어 ── */
+      function renderBrain() {
+        if (state.activeTab !== "brain") return;
+        const w = sizes.brain.w;
+        const h = sizes.brain.h;
+        brainCtx.clearRect(0, 0, w, h);
+
+        const leader = getLeader();
+        if (!leader || !leader.nn) return;
+        const nn = leader.nn;
+        const labels = SCENARIOS[state.scenario].labels;
+        const xs = [44, w * 0.56, w - 28];
+        const yOf = (i, n) => (n === 1 ? h * 0.5 : 14 + (i / (n - 1)) * (h - 28));
+
+        // 연결 가중치
+        for (let hi = 0; hi < nn.hidN; hi++) {
+          const hy = yOf(hi, nn.hidN);
+          for (let ii = 0; ii < nn.inN; ii++) {
+            const wt = nn.w1[hi * nn.inN + ii];
+            const act = Math.abs(nn.lastIn[ii] * wt);
+            brainCtx.strokeStyle = wt >= 0 ? pal.ok : pal.danger;
+            brainCtx.globalAlpha = clamp(0.1 + act * 0.35, 0.08, 0.85);
+            brainCtx.lineWidth = 0.8 + Math.min(1.8, Math.abs(wt) * 0.6);
+            brainCtx.beginPath(); brainCtx.moveTo(xs[0], yOf(ii, nn.inN)); brainCtx.lineTo(xs[1], hy); brainCtx.stroke();
+          }
+        }
+        for (let oi = 0; oi < nn.outN; oi++) {
+          const oy = yOf(oi, nn.outN);
+          for (let hi = 0; hi < nn.hidN; hi++) {
+            const wt = nn.w2[oi * nn.hidN + hi];
+            const act = Math.abs(nn.lastHid[hi] * wt);
+            brainCtx.strokeStyle = wt >= 0 ? pal.ok : pal.danger;
+            brainCtx.globalAlpha = clamp(0.12 + act * 0.4, 0.08, 0.9);
+            brainCtx.lineWidth = 0.8 + Math.min(2.0, Math.abs(wt) * 0.65);
+            brainCtx.beginPath(); brainCtx.moveTo(xs[1], yOf(hi, nn.hidN)); brainCtx.lineTo(xs[2], oy); brainCtx.stroke();
+          }
+        }
+        brainCtx.globalAlpha = 1;
+
+        function drawLayer(arr, cx, isIn) {
+          for (let i = 0; i < arr.length; i++) {
+            const v = clamp(arr[i], -1, 1);
+            const y = yOf(i, arr.length);
+            brainCtx.fillStyle = v >= 0
+              ? `rgba(5, 150, 105, ${0.15 + v * 0.85})`
+              : `rgba(225, 29, 72, ${0.15 + Math.abs(v) * 0.85})`;
+            brainCtx.strokeStyle = pal.surface;
+            brainCtx.lineWidth = 1.4;
+            brainCtx.beginPath(); brainCtx.arc(cx, y, 5.2, 0, Math.PI * 2); brainCtx.fill(); brainCtx.stroke();
+            if (isIn && labels[i]) {
+              brainCtx.fillStyle = pal.muted;
+              brainCtx.font = "600 9px sans-serif";
+              brainCtx.textAlign = "right";
+              brainCtx.textBaseline = "middle";
+              brainCtx.fillText(labels[i], cx - 8, y);
+            }
+          }
+        }
+        drawLayer(nn.lastIn, xs[0], true);
+        drawLayer(nn.lastHid, xs[1], false);
+        drawLayer(nn.lastOut, xs[2], false);
+      }
+
+      /* ── UI & 교육 패널 갱신 ── */
+      function renderRewardPanel() {
+        const meta = SCENARIOS[state.scenario];
+        const leader = getLeader();
+        const rw = leader?.rw || { a: 0, b: 0, c: 0 };
+        const vals = [rw.a, rw.b, rw.c];
+        const total = vals[0] + vals[1] + vals[2];
+        $("#rw-total").textContent = `합계 ${total >= 0 ? "+" : ""}${total.toFixed(1)}`;
+        const maxMag = Math.max(2, ...vals.map((v) => Math.abs(v)));
+
+        $("#reward-list").innerHTML = meta.rewardNames.map((name, i) => {
+          const v = vals[i];
+          const pct = clamp(Math.round((Math.abs(v) / maxMag) * 100), 0, 100);
+          const pos = v >= 0;
+          return `
+            <div class="rw-row">
+              <span class="rw-name">${escapeHtml(name)}</span>
+              <div class="rw-track"><div class="rw-fill ${pos ? "is-pos" : "is-neg"}" style="width:${pct}%;"></div></div>
+              <span class="rw-val tabular ${pos ? "c-ok" : "c-danger"}">${pos ? "+" : ""}${v.toFixed(1)}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function updateConceptCard() {
+        const g = state.gen;
+        const stage = $("#concept-stage");
+        const txt = $("#concept-text");
+        if (g <= 2) {
+          stage.textContent = "단계 1 · 무작위 탐험 (Exploration)";
+          txt.textContent = "아직 좋은 행동을 모르므로 다양한 움직임을 시도합니다. 우연히 점수가 높은 개체가 다음 세대의 부모가 됩니다.";
+        } else if (g <= 7) {
+          stage.textContent = "단계 2 · 선택과 변이 (Selection & Mutation)";
+          txt.textContent = `상위 개체 가중치를 복제한 뒤 ${state.mutationRate}% 비율로 변이시켜 더 나은 전략을 탐색하는 중입니다.`;
+        } else {
+          stage.textContent = "단계 3 · 정책 수렴과 일반화 (Exploitation)";
+          txt.textContent = "핵심 동작 패턴이 안정화되었습니다. 캔버스를 탭해 외란이나 장애물을 주어 적응력을 직접 확인해 보세요.";
+        }
+      }
+
+      function renderQuiz() {
+        const q = SCENARIOS[state.scenario].quiz;
+        $("#quiz-q").textContent = `Q. ${q.q}`;
+        const optsEl = $("#quiz-opts");
+        const fbEl = $("#quiz-fb");
+        optsEl.innerHTML = q.opts.map((text, idx) => {
+          let cls = "quiz-opt";
+          if (state.quizAnswered !== null) {
+            if (idx === q.ans) cls += " is-right";
+            else if (idx === state.quizAnswered) cls += " is-wrong";
+          }
+          return `<button type="button" class="${cls}" data-qidx="${idx}">${escapeHtml(text)}</button>`;
+        }).join("");
+
+        if (state.quizAnswered !== null) {
+          const ok = state.quizAnswered === q.ans;
+          fbEl.hidden = false;
+          fbEl.textContent = `${ok ? "정답입니다. " : "아쉽습니다. "}${q.explain}`;
+        } else {
+          fbEl.hidden = true;
+        }
+      }
+
+      function updateKPI() {
+        const meta = SCENARIOS[state.scenario];
+        const alive = state.previewIdx !== null
+          ? (state.previewAgent && state.previewAgent.alive ? 1 : 0)
+          : state.agents.filter((a) => a.alive).length;
+        const aliveDenom = state.previewIdx !== null ? 1 : meta.pop;
+        const fmtBest = formatScore(state.scenario, state.bestEver);
+
+        $("#kpi-gen").textContent = state.previewIdx !== null && state.milestones[state.previewIdx]
+          ? `G${state.milestones[state.previewIdx].gen}*`
+          : String(state.gen);
+        $("#kpi-alive").textContent = `${alive}/${aliveDenom}`;
+        $("#kpi-best").textContent = `${fmtBest}${meta.unit}`;
+
+        // G1 기준 대비 성장 배수 계산
+        const growthEl = $("#kpi-growth");
+        const deltaEl = $("#growth-delta");
+        if (state.growthStart !== null) {
+          const diff = Math.max(0, state.bestEver - state.growthStart);
+          const diffTxt = formatScore(state.scenario, diff);
+          if (state.growthStart >= 0.2) {
+            const ratio = state.bestEver / state.growthStart;
+            growthEl.textContent = ratio >= 1.05 ? `${ratio.toFixed(1)}x` : "1.0x";
+            deltaEl.textContent = `G1 대비 +${diffTxt}${meta.unit} (${ratio.toFixed(1)}x)`;
+          } else {
+            growthEl.textContent = `+${diffTxt}${meta.unit}`;
+            deltaEl.textContent = `G1 대비 +${diffTxt}${meta.unit} 향상`;
+          }
+          deltaEl.classList.remove("is-wait");
+        } else {
+          growthEl.textContent = "-";
+          deltaEl.classList.add("is-wait");
+          deltaEl.textContent = "G1 완료 시 기준선 기록";
+        }
+
+        const leaderCur = getBestAgentMetric(getLeader());
+        const progVal = Math.max(state.bestEver, leaderCur);
+        const pct = clamp(Math.round((progVal / meta.missionTarget) * 100), 0, 100);
+        $("#mission-label").textContent = state.missionDone ? `미션 완료: ${meta.missionLabel}` : `미션: ${meta.missionLabel}`;
+        $("#mission-pct").textContent = `${pct}%`;
+        $("#mission-fill").style.width = `${pct}%`;
+        $("#mission-line").classList.toggle("is-done", state.missionDone);
+      }
+
+      // 세대별 성장 타임라인 4칸 카드 렌더링
+      function renderMilestones() {
+        const meta = SCENARIOS[state.scenario];
+        const maxRef = Math.max(0.5, state.bestEver, meta.missionTarget * 0.5);
+        const slots = ["G1 초기", "초기 발전", "중기 도약", "최고 기록"];
+
+        $("#live-back-btn").hidden = state.previewIdx === null;
+        $("#growth-title").textContent = state.previewIdx !== null && state.milestones[state.previewIdx]
+          ? `리플레이 중: G${state.milestones[state.previewIdx].gen} (${state.milestones[state.previewIdx].tag})`
+          : "세대별 성장 비교 (탭하여 당시 뇌 재생)";
+
+        $("#milestone-grid").innerHTML = slots.map((fallbackTag, idx) => {
+          const ms = state.milestones[idx];
+          const cls = idx === 0 ? "ms-card is-base" : idx === 3 ? "ms-card is-best" : "ms-card";
+          if (!ms) {
+            return `
+              <button type="button" class="${cls}" disabled>
+                <span class="ms-top"><span>${fallbackTag}</span><span>대기</span></span>
+                <span class="ms-score-row"><span class="ms-score tabular">-</span><span class="ms-gen">도달 전</span></span>
+                <span class="ms-bar"><span class="ms-fill" style="width:0%;"></span></span>
+              </button>
+            `;
+          }
+          const pct = clamp(Math.round((ms.score / maxRef) * 100), 4, 100);
+          let gainTxt = "기준";
+          if (idx > 0 && state.growthStart !== null) {
+            const diff = ms.score - state.growthStart;
+            gainTxt = diff >= 0 ? `+${formatScore(state.scenario, diff)}${meta.unit}` : `${formatScore(state.scenario, diff)}${meta.unit}`;
+          }
+          const active = state.previewIdx === idx;
+          return `
+            <button type="button" class="${cls}" data-ms-idx="${idx}" aria-pressed="${String(active)}">
+              <span class="ms-top"><span>${escapeHtml(ms.tag)}</span><span class="ms-gain tabular">${escapeHtml(gainTxt)}</span></span>
+              <span class="ms-score-row">
+                <span class="ms-score tabular">${formatScore(state.scenario, ms.score)}${meta.unit}</span>
+                <span class="ms-gen tabular">G${ms.gen}</span>
+              </span>
+              <span class="ms-bar"><span class="ms-fill" style="width:${pct}%;"></span></span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function enterMilestonePreview(idx) {
+        const ms = state.milestones[idx];
+        if (!ms) return;
+        if (state.previewIdx === idx) {
+          exitMilestonePreview();
+          return;
+        }
+        if (state.previewIdx === null) state.savedGenTime = state.genTime;
+        state.timelapseLeft = 0;
+        updateTimelapseUI();
+        state.previewIdx = idx;
+        state.previewAgent = instantiateAgent(state.scenario, ms.genome);
+        state.fallingBoxes = [];
+        state.ripples = [];
+        state.forceArrow = null;
+        state.genTime = 0;
+        state.camX = -30;
+        state.playing = true;
+        $("#play-btn").setAttribute("aria-pressed", "true");
+        $("#play-btn").textContent = "일시정지";
+        $("#status-chip").classList.remove("is-paused");
+        $("#status-text").textContent = `G${ms.gen} 재생 중`;
+        resetBaselineRunner();
+        renderMilestones();
+        updateKPI();
+        toast(`G${ms.gen} (${ms.tag}) 신경망 리플레이 중`);
+      }
+
+      function exitMilestonePreview() {
+        state.previewIdx = null;
+        state.previewAgent = null;
+        state.fallingBoxes = [];
+        state.genTime = state.savedGenTime || 0;
+        $("#status-text").textContent = state.playing ? "학습 중" : "일시정지";
+        resetBaselineRunner();
+        renderMilestones();
+        updateKPI();
+      }
+
+      function updateTimelapseUI() {
+        const btn = $("#timelapse-btn");
+        if (state.timelapseLeft > 0) {
+          btn.setAttribute("aria-pressed", "true");
+          btn.textContent = `진화 중(${state.timelapseLeft})`;
+        } else {
+          btn.setAttribute("aria-pressed", "false");
+          btn.textContent = "타임랩스";
+        }
+      }
+
+      /* ── 스텝 & 타임랩스 ── */
+      function stepOnce(dt, headless, quietAudio = false) {
+        if (state.previewIdx !== null && state.previewAgent) {
+          let alive = 0;
+          if (state.scenario === "walk") {
+            alive = stepWalkList([state.previewAgent], dt, false, true);
+            if (shouldDrawBaseline()) stepWalkList([state.baselineAgent], dt, false, false);
+          } else if (state.scenario === "balance") {
+            alive = stepBalanceList([state.previewAgent], dt, false, true);
+            if (shouldDrawBaseline()) stepBalanceList([state.baselineAgent], dt, false, false);
+          } else if (state.scenario === "avoid") {
+            alive = stepAvoidList([state.previewAgent], dt, false, true);
+            if (shouldDrawBaseline()) stepAvoidList([state.baselineAgent], dt, false, false);
+          } else {
+            for (let i = state.fallingBoxes.length - 1; i >= 0; i--) {
+              const fb = state.fallingBoxes[i];
+              fb.vy += 640 * dt;
+              fb.y += fb.vy * dt;
+              if (fb.y >= fb.targetY) {
+                if (fb.targetAgent && fb.targetAgent.stacked.length < 6) {
+                  fb.targetAgent.stacked.push({ dx: fb.dx, dy: fb.dy });
+                }
+                state.fallingBoxes.splice(i, 1);
+              }
+            }
+            stepGraspList([state.previewAgent], dt, false, true);
+            if (shouldDrawBaseline()) stepGraspList([state.baselineAgent], dt, false, false);
+            alive = 1;
+          }
+          state.genTime += dt;
+          if (alive === 0 || state.genTime >= SCENARIOS[state.scenario].maxTime) {
+            const ms = state.milestones[state.previewIdx];
+            if (ms) {
+              state.previewAgent = instantiateAgent(state.scenario, ms.genome);
+              resetBaselineRunner();
+              state.genTime = 0;
+              state.camX = -30;
+            }
+          }
+          return;
+        }
+
+        let alive = 0;
+        if (state.scenario === "walk") {
+          alive = stepWalk(dt, headless);
+          if (!headless && shouldDrawBaseline()) stepWalkList([state.baselineAgent], dt, false, false);
+        } else if (state.scenario === "balance") {
+          alive = stepBalance(dt, headless);
+          if (!headless && shouldDrawBaseline()) stepBalanceList([state.baselineAgent], dt, false, false);
+        } else if (state.scenario === "avoid") {
+          alive = stepAvoid(dt, headless);
+          if (!headless && shouldDrawBaseline()) stepAvoidList([state.baselineAgent], dt, false, false);
+        } else {
+          alive = stepGrasp(dt, headless);
+          if (!headless && shouldDrawBaseline()) stepGraspList([state.baselineAgent], dt, false, false);
+        }
+
+        state.genTime += dt;
+        if (alive === 0 || state.genTime >= SCENARIOS[state.scenario].maxTime) {
+          evolveNextGen(headless, quietAudio);
+        }
+      }
+
+      function toggleTimelapse(gens = 8) {
+        if (state.timelapseLeft > 0) {
+          state.timelapseLeft = 0;
+          updateTimelapseUI();
+          return;
+        }
+        if (state.previewIdx !== null) exitMilestonePreview();
+        state.playing = true;
+        $("#play-btn").setAttribute("aria-pressed", "true");
+        $("#play-btn").textContent = "일시정지";
+        $("#status-chip").classList.remove("is-paused");
+        $("#status-text").textContent = "타임랩스 중";
+        state.timelapseLeft = gens;
+        updateTimelapseUI();
+        toast(`${gens}세대 연속 가속 진화를 시작합니다.`);
+      }
+
+      /* ── 시나리오 전환 & 탭 전환 ── */
+      function switchScenario(id) {
+        if (!SCENARIOS[id]) return;
+        state.scenario = id;
+        state.gen = 1;
+        state.bestEver = 0;
+        state.missionDone = false;
+        state.history = [];
+        state.logs = [];
+        state.obstacles = [];
+        state.ripples = [];
+        state.forceArrow = null;
+        state.hoverPct = null;
+        state.quizAnswered = null;
+        state.baselineGenome = null;
+        state.baselineAgent = null;
+        state.growthStart = null;
+        state.milestones = [null, null, null, null];
+        state.previewIdx = null;
+        state.previewAgent = null;
+        state.timelapseLeft = 0;
+        updateTimelapseUI();
+        $("#status-text").textContent = state.playing ? "학습 중" : "일시정지";
+        if (id === "grasp") initPickPlace();
+
+        const meta = SCENARIOS[id];
+        $("#sim-title").textContent = meta.title;
+        $("#algo-tag").textContent = meta.algo;
+        $("#sim-hint").textContent = meta.hint;
+        const ms = $("#mode-switch");
+        ms.hidden = !meta.hasModeSwitch;
+        if (meta.tools && meta.tools.length) {
+          state.tool = meta.tools[0].id;
+          const btns = ms.querySelectorAll(".mode-btn");
+          meta.tools.forEach((t, idx) => {
+            if (!btns[idx]) return;
+            btns[idx].dataset.tool = t.id;
+            btns[idx].textContent = t.label;
+            btns[idx].setAttribute("aria-pressed", String(idx === 0));
+          });
+        }
+
+        document.querySelectorAll(".scen-btn").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.scenario === id));
+        });
+
+        spawnPopulation();
+        addLog(`${meta.title} 학습 시작`);
+        updateConceptCard();
+        renderQuiz();
+        renderChart();
+        renderMilestones();
+        renderRewardPanel();
+        updateKPI();
+      }
+
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.setAttribute("aria-selected", String(b.dataset.tab === tabId));
+        });
+        $("#tab-brain").hidden = tabId !== "brain";
+        $("#tab-learn").hidden = tabId !== "learn";
+        $("#tab-log").hidden = tabId !== "log";
+        if (tabId === "brain") {
+          syncSize(brainCanvas, brainCtx, "brain", brainBox);
+          renderBrain();
+        }
+      }
+
+      /* ── 캔버스 DPR 리사이즈 캐싱 ── */
+      function syncSize(canvas, ctx, key, box) {
+        const rect = box.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        const w = Math.round(rect.width);
+        const h = Math.round(rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        sizes[key] = { w, h };
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      function onResize() {
+        syncSize(simCanvas, simCtx, "sim", simStage);
+        syncSize(chartCanvas, chartCtx, "chart", chartBox);
+        if (state.activeTab === "brain") syncSize(brainCanvas, brainCtx, "brain", brainBox);
+        renderChart();
+        renderBrain();
+      }
+
+      /* ── 메인 루프 ── */
+      let lastT = performance.now();
+      function loop(now) {
+        try {
+          const rawDt = clamp((now - lastT) / 1000, 0.001, 0.04);
+          lastT = now;
+
+          if (state.playing) {
+            const subDt = Math.min(rawDt, 0.022);
+            const steps = state.timelapseLeft > 0 ? 10 : state.speed;
+            for (let s = 0; s < steps; s++) stepOnce(subDt, false, state.timelapseLeft > 0);
+          }
+
+          renderSim();
+
+          if (now - state.lastBrainDraw > 75) {
+            renderBrain();
+            renderRewardPanel();
+            state.lastBrainDraw = now;
+          }
+          if (now - state.lastUiDraw > 140) {
+            updateKPI();
+            state.lastUiDraw = now;
+          }
+        } catch (err) {
+          console.error("Simulation loop error:", err);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* ── 이벤트 바인딩 ── */
+      document.querySelectorAll(".scen-btn").forEach((b) => {
+        b.addEventListener("click", () => switchScenario(b.dataset.scenario));
+      });
+
+      document.querySelectorAll(".mode-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.tool = b.dataset.tool;
+          document.querySelectorAll(".mode-btn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        });
+      });
+
+      document.querySelectorAll(".spd-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.speed = Number(b.dataset.speed) || 1;
+          document.querySelectorAll(".spd-btn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        });
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.addEventListener("click", () => switchTab(b.dataset.tab));
+      });
+
+      $("#play-btn").addEventListener("click", () => {
+        state.playing = !state.playing;
+        $("#play-btn").setAttribute("aria-pressed", String(state.playing));
+        $("#play-btn").textContent = state.playing ? "일시정지" : "재생";
+        $("#status-chip").classList.toggle("is-paused", !state.playing);
+        $("#status-text").textContent = state.playing
+          ? (state.previewIdx !== null && state.milestones[state.previewIdx]
+              ? `G${state.milestones[state.previewIdx].gen} 재생 중`
+              : state.timelapseLeft > 0 ? "타임랩스 중" : "학습 중")
+          : "일시정지";
+      });
+
+      $("#timelapse-btn").addEventListener("click", () => toggleTimelapse(8));
+      $("#compare-btn").addEventListener("click", () => {
+        state.showBaseline = !state.showBaseline;
+        $("#compare-btn").setAttribute("aria-pressed", String(state.showBaseline));
+        if (state.showBaseline) resetBaselineRunner();
+        toast(state.showBaseline ? "G1 비교 잔상 켜짐" : "G1 비교 잔상 꺼짐");
+      });
+      $("#live-back-btn").addEventListener("click", exitMilestonePreview);
+      $("#milestone-grid").addEventListener("click", (e) => {
+        const card = e.target.closest("[data-ms-idx]");
+        if (card) enterMilestonePreview(Number(card.dataset.msIdx));
+      });
+      $("#reset-btn").addEventListener("click", () => switchScenario(state.scenario));
+
+      /* 탐험율(변이율) 실시간 슬라이더 */
+      $("#mutation-slider").addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        state.mutationRate = v;
+        const mood = v <= 14 ? "활용 중시" : v <= 32 ? "균형" : "고변이 탐험";
+        $("#mutation-label").textContent = `${v}% · ${mood}`;
+        updateConceptCard();
+      });
+
+      /* 퀴즈 응답 */
+      $("#quiz-opts").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-qidx]");
+        if (!btn) return;
+        state.quizAnswered = Number(btn.dataset.qidx);
+        const ok = state.quizAnswered === SCENARIOS[state.scenario].quiz.ans;
+        SFX.tone(ok ? 660 : 240, 0.09, 0.035);
+        renderQuiz();
+      });
+
+      /* 효과음 / 테마 토글 */
+      $("#sound-btn").addEventListener("click", () => {
+        const on = SFX.toggle();
+        $("#sound-btn").setAttribute("aria-pressed", String(on));
+        $("#sound-btn").setAttribute("aria-label", on ? "효과음 끄기" : "효과음 켜기");
+        $("#sound-icon").innerHTML = on
+          ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`
+          : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+        toast(on ? "효과음 켜짐" : "효과음 꺼짐");
+      });
+
+      $("#theme-btn").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        const next = cur === "light" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        $("#theme-icon").innerHTML = next === "dark"
+          ? `<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>`
+          : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
+        loadPalette();
+        renderChart();
+        renderBrain();
+      });
+
+      /* 캔버스 직접 조작 */
+      let dragging = false;
+      simCanvas.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        onSimPointer(e.clientX, e.clientY, false);
+      });
+      simCanvas.addEventListener("pointermove", (e) => {
+        if (dragging && state.scenario === "grasp") onSimPointer(e.clientX, e.clientY, true);
+      });
+      window.addEventListener("pointerup", () => {
+        dragging = false;
+        if (state.scenario === "grasp") state.spawnBox.pinned = false;
+      });
+
+      /* 학습 곡선 터치·마우스 조회 */
+      function inspectChart(clientX) {
+        const rect = chartCanvas.getBoundingClientRect();
+        const padL = 32, padR = 10;
+        const pw = Math.max(10, rect.width - padL - padR);
+        state.hoverPct = clamp((clientX - rect.left - padL) / pw, 0, 1);
+        renderChart();
+      }
+      chartCanvas.addEventListener("pointerdown", (e) => inspectChart(e.clientX));
+      chartCanvas.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse" || e.buttons > 0) inspectChart(e.clientX);
+      });
+      chartCanvas.addEventListener("pointerleave", () => { state.hoverPct = null; renderChart(); });
+      chartCanvas.addEventListener("pointercancel", () => { state.hoverPct = null; renderChart(); });
+
+      /* 키보드 Space 재생/일시정지 */
+      document.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && !["BUTTON", "INPUT"].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          $("#play-btn").click();
+        }
+      });
+
+      function boot() {
+        loadPalette();
+        onResize();
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(onResize);
+          ro.observe(simStage);
+          ro.observe(chartBox);
+          ro.observe(brainBox);
+        }
+        window.addEventListener("resize", onResize);
+        switchScenario("walk");
+        lastT = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", boot);
+      else boot();
+    })();
+  </script>
+</body>
+</html>

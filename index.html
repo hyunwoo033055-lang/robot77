@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KINETA LAB — 컴팩트 강화학습 스튜디오</title>
+  <title>KINETA LAB — 2.0 진화 학습 스튜디오</title>
   <style>
     /* ── 1. 디자인 토큰 (깔끔한 과학 랩 라이트 기본 + 다크 모드 전환) ── */
     :root {
@@ -1124,6 +1124,33 @@
       }
     }
   </style>
+<style>
+.header{border-top:3px solid var(--accent)}
+.brand-title:after{content:"2.0";font:700 12px system-ui;vertical-align:middle;background:var(--accent-soft);color:var(--accent);padding:3px 7px;border-radius:6px;margin-left:9px;letter-spacing:0}
+.labbar,.line2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.labbar{padding:9px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow)}
+.labbar small{margin-right:auto;font-size:14px;color:var(--text-muted)}
+.labbar b{color:var(--accent);margin-right:8px}
+.labbar button,.line2 button{font-size:14px}
+#duel{width:min(760px,96vw);max-height:94dvh;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);margin:auto;padding:clamp(14px,3vw,28px);box-shadow:0 24px 100px #02091b55;line-height:1.55;word-break:keep-all}
+#duel::backdrop{background:#081730a8;backdrop-filter:blur(5px)}
+#duel h2{font-size:23px;margin-right:auto}
+#duel p{font-size:14px;color:var(--text-muted);margin:10px 0}
+#duel fieldset{border:none;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0;min-width:0;padding:0}
+#duel label{font-weight:700;font-size:14px;min-width:0}
+#duel input,#duel select{display:block;background:var(--surface-subtle);color:var(--text);border:1px solid var(--border);font:600 16px system-ui;border-radius:9px;padding:9px;width:100%;margin-top:6px}
+#duel button:disabled{opacity:.48;cursor:default}
+#duel progress{width:100%;height:8px;accent-color:var(--accent);display:block;margin:16px 0 8px}
+#plot{display:block;width:100%;height:clamp(148px,24vh,245px)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo>div{border-radius:12px;padding:12px 16px;font-size:14px;font-weight:650}
+.a2{color:var(--accent);background:var(--accent-soft)}.b2{color:var(--gold);background:var(--gold-soft)}
+.duo strong{font-size:22px;display:block;font-variant-numeric:tabular-nums}
+#duel details{font-size:14px;border-top:1px solid var(--border);padding-top:10px}
+#duel summary{cursor:pointer;font-weight:bold}
+#duel #summary{color:var(--text);font-weight:600}
+@media(max-width:720px){.labbar small{width:100%;font-size:13px}.labbar button{flex:1;padding:6px;font-size:13px}.labbar{gap:5px;padding:8px}#duel fieldset{grid-template-columns:1fr 1fr}.duo>div{padding:10px}.duo strong{font-size:18px}}
+</style>
 </head>
 <body>
   <div class="app">
@@ -1140,7 +1167,7 @@
         </div>
         <div>
           <h1 class="brand-title">KINETA LAB</h1>
-          <p class="brand-sub">직접 실험하며 배우는 강화학습·진화 시뮬레이션</p>
+          <p class="brand-sub">신경망 진화와 제어 실험실</p>
         </div>
       </div>
 
@@ -1184,7 +1211,36 @@
       </button>
     </nav>
 
-    <!-- 메인 워크스페이스 -->
+    <section class="labbar" aria-label="실험 도구">
+<small><b>실험 도구</b>시나리오를 오가며 학습을 이어 가세요.</small>
+<button class="btn" id="pulse">0.1초 진행</button>
+<button class="btn" id="livecsv">기록 CSV</button>
+<button class="btn btn-primary" id="duelOpen">A/B 비교 실험</button>
+</section>
+<dialog id="duel" aria-labelledby="dtitle">
+<div class="line2"><h2 id="dtitle">변이율 비교 실험</h2><button class="btn" id="dclose">닫기</button></div>
+<p id="intro"></p>
+<form id="experiment">
+<fieldset id="settings">
+<label style="color:var(--accent)">A 변이율 (%)<input type="number" min="5" max="50" required id="rateA" value="10"></label>
+<label style="color:var(--gold)">B 변이율 (%)<input type="number" min="5" max="50" required id="rateB" value="40"></label>
+<label>학습 세대<select id="count"><option>10</option><option selected>20</option><option>40</option></select></label>
+<label>시작 시드<input type="number" min="1" max="999999" required id="seed" value="42"></label>
+</fieldset>
+<div class="line2"><button class="btn btn-primary" id="begin">실험 시작</button><button type="button" class="btn" id="cancelRun" hidden>중단</button><button class="btn" type="button" id="out" disabled>결과 CSV</button><span id="runLabel"></span></div>
+</form>
+<progress value="0" max="1"></progress>
+<div id="chartArea" hidden>
+<div class="duo"><div class="a2" id="scoreA"></div><div class="b2" id="scoreB"></div></div>
+<canvas id="plot" role="img" aria-label="세대별 집단 평균 비교 그래프"></canvas>
+</div>
+<p id="summary" role="status">두 조건의 1세대는 동일합니다. 변이가 누적되면 어느 쪽의 집단 평균이 높아질까요?</p>
+<details><summary>실험 방법과 그래프 읽기</summary>
+<p>표시된 네 실험은 신경망을 진화시키는 방식으로 제어 정책을 찾습니다. 매 세대 적합도가 높은 두 개체는 그대로 남고, 일부 자손은 더 작은 변이를 받습니다. 이 모델에서는 변이율을 높이면 변이 폭도 함께 커집니다.</p>
+<p>같은 시드로 A와 B를 한 쌍씩 만들고, 시드를 1씩 늘려 세 번 반복합니다. 실선 A와 점선 B는 각 세대의 전체 개체 평균을 세 번에 걸쳐 평균한 값입니다. 마지막 세대의 차이만으로 최적 설정을 단정할 수 없습니다. 시드를 바꿔 다시 확인하세요.</p>
+</details>
+</dialog>
+
     <main class="workspace">
       <!-- 좌측: 시뮬레이션 스테이지 -->
       <section class="card" aria-label="실시간 물리 시뮬레이션">
@@ -1312,7 +1368,7 @@
               <div class="exp-box">
                 <div class="slider-row">
                   <div class="slider-head">
-                    <label for="mutation-slider">탐험율 (변이 강도)</label>
+                    <label for="mutation-slider">변이율과 변이 강도</label>
                     <span class="c-accent tabular" id="mutation-label">24% · 균형</span>
                   </div>
                   <input type="range" id="mutation-slider" min="5" max="50" step="1" value="24" />
@@ -1355,13 +1411,13 @@
       const $ = (sel) => document.querySelector(sel);
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const lerp = (a, b, t) => a + (b - a) * t;
-      const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+      const rand = (lo, hi) => lo + randomUnit() * (hi - lo);
 
       function randn() {
         let u = 0;
         let v = 0;
-        while (u === 0) u = Math.random();
-        while (v === 0) v = Math.random();
+        while (u === 0) u = randomUnit();
+        while (v === 0) v = randomUnit();
         return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
       }
 
@@ -1450,7 +1506,7 @@
           const out = new Float32Array(arr.length);
           for (let i = 0; i < arr.length; i++) {
             let v = arr[i];
-            if (rate > 0 && Math.random() < rate) v += randn() * mag;
+            if (rate > 0 && randomUnit() < rate) v += randn() * mag;
             out[i] = clamp(v, -3.5, 3.5);
           }
           return out;
@@ -1505,7 +1561,7 @@
           labels: ["sinφ", "cosφ", "기울기", "각속도"],
           rewardNames: ["전진 거리", "자세 안정", "기울기 감점"],
           quiz: {
-            q: "변이율(탐험율)을 50%로 너무 높이면 후반 세대에 어떤 일이 생길까요?",
+            q: "변이율(탐색률)을 50%로 너무 높이면 후반 세대에 어떤 일이 생길까요?",
             opts: ["더 빨리 완벽한 걸음걸이를 찾는다", "잘 학습된 가중치가 깨져 기록이 흔들린다"],
             ans: 1,
             explain: "탐험이 지나치면 이미 찾은 좋은 정책(활용)까지 크게 변형되어 수렴이 어려워집니다."
@@ -1575,7 +1631,7 @@
       };
 
       /* ── 전역 상태 ── */
-      const state = {
+      let state = {
         scenario: "walk",
         tool: "force", // walk 모드 전용: force | obstacle
         playing: true,
@@ -1934,6 +1990,7 @@
         const bestDisp = getBestAgentMetric(champ);
         const avgDisp = sorted.reduce((s, a) => s + getBestAgentMetric(a), 0) / Math.max(1, sorted.length);
 
+        if(!state.batch)state.records.push([meta.title,state.gen,state.mutationRate,bestDisp,avgDisp,meta.unit]);
         state.history.push({ gen: state.gen, best: bestDisp, avg: avgDisp });
         if (state.history.length > 60) state.history.shift();
 
@@ -1956,10 +2013,10 @@
           }
         }
 
-        if (bestDisp > state.bestEver) {
+        if (bestDisp > state.bestEver || state.gen===1) {
           const prev = state.bestEver;
           state.bestEver = bestDisp;
-          if (state.gen > 1 && champ) {
+          if (champ) {
             recordMilestone(3, "최고 기록", state.gen, bestDisp, champ);
           }
           if (!silent) {
@@ -1997,7 +2054,7 @@
             localRate = rate * 0.45;
             localMag = mag * 0.35;
           } else if (i < meta.pop - 1) {
-            const pick = Math.floor(Math.pow(Math.random(), 1.85) * Math.min(4, sorted.length));
+            const pick = Math.floor(Math.pow(randomUnit(), 1.85) * Math.min(4, sorted.length));
             parent = sorted[pick];
           } else {
             parent = null; // 완전 탐색 개체 1대 유지
@@ -2157,7 +2214,7 @@
             }
           }
 
-          if (!headless && a.alive && Math.random() < 0.35) {
+          if (!headless && a.alive && randomUnit() < 0.35) {
             a.trail.push({ x: a.x, y: a.y });
             if (a.trail.length > 26) a.trail.shift();
           }
@@ -2267,7 +2324,7 @@
             }
           }
 
-          if (!headless && a.alive && Math.random() < 0.35) {
+          if (!headless && a.alive && randomUnit() < 0.35) {
             a.trail.push({ x: a.x, y: a.y });
             if (a.trail.length > 26) a.trail.shift();
           }
@@ -2407,7 +2464,7 @@
           a.rw = { a: prox * 5.0, b: workScore, c: energyPen };
           a.fitness = a.pickProxSum * 4.5 + a.pickups * 24 + a.placeProxSum * 7.5 + liftBonus + a.hits * 65;
 
-          if (!headless && Math.random() < 0.35) {
+          if (!headless && randomUnit() < 0.35) {
             a.trail.push({ x: a.handX, y: a.handY });
             if (a.trail.length > 22) a.trail.shift();
           }
@@ -3756,7 +3813,7 @@
         state.gen = 1;
         state.bestEver = 0;
         state.missionDone = false;
-        state.history = [];
+        state.history = [];state.records=[];clock=0;
         state.logs = [];
         state.obstacles = [];
         state.ripples = [];
@@ -3849,12 +3906,16 @@
           const rawDt = clamp((now - lastT) / 1000, 0.001, 0.04);
           lastT = now;
 
-          if (state.playing) {
-            const subDt = Math.min(rawDt, 0.022);
-            const steps = state.timelapseLeft > 0 ? 10 : state.speed;
-            for (let s = 0; s < steps; s++) stepOnce(subDt, false, state.timelapseLeft > 0);
+          if(dialog.open){requestAnimationFrame(loop);return}
+          if(state.playing){
+            clock+=rawDt*(state.timelapseLeft>0?10:state.speed);
+            while(clock>=1/60){
+              const fast=state.timelapseLeft>0;
+              stepOnce(1/60,false,fast);
+              clock-=1/60;
+              if(fast&&!state.timelapseLeft){clock=0;break}
+            }
           }
-
           renderSim();
 
           if (now - state.lastBrainDraw > 75) {
@@ -3874,7 +3935,7 @@
 
       /* ── 이벤트 바인딩 ── */
       document.querySelectorAll(".scen-btn").forEach((b) => {
-        b.addEventListener("click", () => switchScenario(b.dataset.scenario));
+        b.addEventListener("click", () => visit(b.dataset.scenario));
       });
 
       document.querySelectorAll(".mode-btn").forEach((b) => {
@@ -3919,9 +3980,9 @@
         const card = e.target.closest("[data-ms-idx]");
         if (card) enterMilestonePreview(Number(card.dataset.msIdx));
       });
-      $("#reset-btn").addEventListener("click", () => switchScenario(state.scenario));
+      $("#reset-btn").addEventListener("click", () => {if(confirm("현재 시나리오의 학습 기록을 지우고 처음부터 시작할까요?"))switchScenario(state.scenario)});
 
-      /* 탐험율(변이율) 실시간 슬라이더 */
+      /* 탐색률(변이율) 실시간 슬라이더 */
       $("#mutation-slider").addEventListener("input", (e) => {
         const v = Number(e.target.value);
         state.mutationRate = v;
@@ -3955,6 +4016,8 @@
         const cur = document.documentElement.getAttribute("data-theme") || "light";
         const next = cur === "light" ? "dark" : "light";
         document.documentElement.setAttribute("data-theme", next);
+        try{localStorage.setItem("kineta.theme",next)}catch{}
+        $("#theme-btn").setAttribute("aria-label",next==="dark"?"라이트 모드 전환":"다크 모드 전환");
         $("#theme-icon").innerHTML = next === "dark"
           ? `<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>`
           : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
@@ -3994,11 +4057,148 @@
 
       /* 키보드 Space 재생/일시정지 */
       document.addEventListener("keydown", (e) => {
+        if(dialog.open)return;
         if (e.code === "Space" && !["BUTTON", "INPUT"].includes(document.activeElement.tagName)) {
           e.preventDefault();
           $("#play-btn").click();
         }
       });
+
+            // 실시간 실험과 분리된, 재현 가능한 비교 실험
+      const dialog = $('#duel'), sessions = new Map(), experiments = new Map();
+      let job=null, busy=false, clock=0;
+      function randomUnit() {
+        if(!state.batch) return Math.random();
+        state.seed = (state.seed + 0x6D2B79F5) >>> 0;
+        let n = state.seed;
+        n = Math.imul(n ^ n >>> 15, n | 1);
+        n ^= n + Math.imul(n ^ n >>> 7, n | 61);
+        return ((n ^ n >>> 14) >>> 0) / 4294967296;
+      }
+      function visit(id){
+        if(id===state.scenario) return;
+        if(state.previewIdx!==null) exitMilestonePreview();
+        const stored=sessions.get(id);
+        sessions.set(state.scenario, state);
+        state={...state, fallingBoxes:[], rewardBars:state.rewardBars.map(()=>({val:0,pct:0,pos:true}))};
+        switchScenario(id);
+        if(stored){
+          const {speed,playing,activeTab,showBaseline,tool}=state;
+          state=Object.assign(stored,{speed,playing,activeTab,showBaseline,tool,hoverPct:null});
+          $('#mutation-slider').value=state.mutationRate;
+          $('#mutation-slider').dispatchEvent(new Event('input'));
+          renderLogs();renderChart();renderMilestones();updateKPI();renderQuiz();updateTimelapseUI();
+          if(playing && state.timelapseLeft) $('#status-text').textContent='타임랩스 중';
+          toast(SCENARIOS[id].title+' · G'+state.gen+' 이어서 학습');
+        }
+        clock=0;
+      }
+      function csv(name,rows){
+        const blob=new Blob(['\ufeff'+rows.map(row=>row.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+        const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='Kineta_'+name+'.csv';
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      }
+      $('#livecsv').onclick=()=>{
+        if(!state.records.length) return toast('1세대가 끝난 뒤 기록을 저장할 수 있어요.');
+        csv(state.scenario+'_G'+(state.gen-1),[['시나리오','세대','다음 세대 변이율(%)','적합도 1위의 기록','집단 평균','단위'],...state.records]);
+      };
+      $('#pulse').onclick=()=>{
+        if(state.playing) $('#play-btn').click();
+        clock=0;
+        for(let i=0;i<6;i++) stepOnce(1/60,false,true);
+        renderSim();updateKPI();renderBrain();renderRewardPanel();
+      };
+      function isolated(world, fn){
+        const live=state;
+        try{state=world;fn()}finally{state=live}
+      }
+      function makeWorld(id,rate,seed){
+        const world={scenario:id,mutationRate:rate,seed,batch:true,gen:1,genTime:0,bestEver:0,history:[],obstacles:[],milestones:[null,null,null,null],timelapseLeft:0,previewIdx:null,missionDone:false,baselineGenome:null,forceArrow:null,ripples:[],rewardBars:[{},{},{}]};
+        isolated(world,()=>{initPickPlace();spawnPopulation()});
+        return world;
+      }
+      function setupExperiment(id,rates,seed,total){
+        return {id,rates,seed,total,g:0,turn:0,series:[[],[]],worlds:Array.from({length:6},(_,i)=>makeWorld(id,rates[i%2],seed+Math.floor(i/2)))};
+      }
+      function advanceExperiment(j){
+        const world=j.worlds[j.turn];
+        isolated(world,()=>{for(let k=0;k<32 && state.gen===j.g+1;k++)stepOnce(1/60,true,true)});
+        if(world.gen===j.g+1)return;
+        if(++j.turn<6)return;
+        j.turn=0;
+        for(let a=0;a<2;a++){
+          j.series[a].push([0,2,4].reduce((sum,i)=>sum+j.worlds[i+a].history[j.g].avg,0)/3);
+        }
+        j.g++;
+      }
+      function plot(){
+        if(!job || !job.g || !dialog.open)return;
+        const c=$('#plot'),w=c.clientWidth,h=c.clientHeight,ctx=c.getContext('2d'),d=Math.min(2,devicePixelRatio||1);
+        c.width=w*d;c.height=h*d;ctx.scale(d,d);
+        const style=getComputedStyle(document.documentElement),color=k=>style.getPropertyValue('--'+k).trim();
+        const max=Math.max(0.1,...job.series.flat())*1.1,x=i=>45+i*(w-68)/(job.total-1),y=v=>h-28-(h-51)*v/max;
+        ctx.font='12px system-ui';ctx.fillStyle=color('text-muted');ctx.textAlign='right';
+        for(let i=0;i<=4;i++){
+          const v=i*max/4;ctx.strokeStyle=color('border');ctx.beginPath();ctx.moveTo(45,y(v));ctx.lineTo(w-22,y(v));ctx.stroke();
+          ctx.fillText(v.toFixed(max<1?2:1),40,y(v)+4);
+        }
+        ctx.textAlign='center';
+        for(const i of [0,job.total/2-1,job.total-1])ctx.fillText('G'+(i+1),x(i),h-7);
+        job.series.forEach((s,a)=>{
+          ctx.strokeStyle=ctx.fillStyle=color(a?'gold':'accent');ctx.lineWidth=2.6;ctx.setLineDash(a?[6,4]:[]);ctx.beginPath();
+          s.forEach((v,i)=>ctx.lineTo(x(i),y(v)));ctx.stroke();ctx.beginPath();ctx.arc(x(s.length-1),y(s.at(-1)),3.5,0,2*Math.PI);ctx.fill();
+        });
+      }
+      function display(){
+        const j=job, g=j.g, unit=SCENARIOS[j.id].unit;
+        $('#settings').disabled=busy;$('#begin').disabled=busy;$('#cancelRun').hidden=!busy;
+        $('#out').disabled=!g||busy;$('#chartArea').hidden=!g;
+        $('#duel progress').value=g/j.total;$('#runLabel').textContent='G'+g+' / '+j.total+' · 3회 반복';
+        if(!g){$('#summary').textContent=busy?'같은 초기 개체로 첫 세대를 평가하고 있습니다.':'실험이 중단됐습니다.';return}
+        const [a,b]=j.series.map((s,i)=>{
+          const v=s.at(-1);
+          $(i?'#scoreB':'#scoreA').innerHTML=(i?'B · 점선':'A · 실선')+' '+j.rates[i]+'%<strong>'+v.toFixed(2)+' '+unit+'</strong>G'+g+' 집단 평균';
+          return v;
+        });
+        const diff=Math.abs(a-b);
+        $('#summary').textContent=(busy?'계산 중':g===j.total?'실험 완료':'중단됨')+' · 시드 '+j.seed+'–'+(j.seed+2)+' · '+(diff<0.005?'두 조건의 평균 차이가 0.005 '+unit+' 미만입니다.':(a>b?'A':'B')+'의 평균이 '+diff.toFixed(2)+' '+unit+' 높습니다.');
+        plot();
+      }
+      function frame(){
+        if(!busy)return;
+        const start=performance.now(),prev=job.g;
+        do{advanceExperiment(job)}while(job.g<job.total&&performance.now()-start<10);
+        busy=job.g<job.total;
+        if(prev!==job.g)display();
+        if(busy)ticket=requestAnimationFrame(frame);
+      }
+      let ticket;
+      function stopJob(){busy=false;cancelAnimationFrame(ticket);if(job)display()}
+      $('#duelOpen').onclick=()=>{
+        const m=SCENARIOS[state.scenario];
+        $('#intro').textContent=m.title+' · '+m.pop+'개체 · 기본 환경에서 별도로 실험합니다. 현재 학습은 창을 닫을 때까지 멈춥니다.';
+        dialog.showModal();job=experiments.get(state.scenario);
+        if(job){
+          $('#rateA').value=job.rates[0];$('#rateB').value=job.rates[1];$('#count').value=job.total;$('#seed').value=job.seed;display();
+        }else{
+          $('#chartArea').hidden=true;$('#out').disabled=true;$('#runLabel').textContent='';$('#duel progress').value=0;
+          $('#summary').textContent='두 조건의 1세대는 동일합니다. 변이가 누적되면 어느 쪽의 집단 평균이 높아질까요?';
+        }
+      };
+      $('#experiment').onsubmit=e=>{
+        e.preventDefault();if(busy)return;
+        job=setupExperiment(state.scenario,[+$('#rateA').value,+$('#rateB').value],+$('#seed').value,+$('#count').value);
+        experiments.set(state.scenario,job);busy=true;display();ticket=requestAnimationFrame(frame);
+      };
+      $('#cancelRun').onclick=stopJob;
+      $('#dclose').onclick=()=>dialog.close();
+      dialog.addEventListener('close',()=>{stopJob();lastT=performance.now()});
+      window.addEventListener('resize',plot);
+      $('#out').onclick=()=>{
+        const j=job,m=SCENARIOS[j.id],rows=[['시나리오','조건','변이율(%)','시드','세대','적합도 1위의 기록','집단 평균','단위']];
+        j.worlds.forEach((world,i)=>world.history.slice(0,j.g).forEach(r=>rows.push([m.title,i%2?'B':'A',world.mutationRate,j.seed+Math.floor(i/2),r.gen,r.best,r.avg,m.unit])));
+        csv(j.id+'_AB_'+j.seed+'_G'+j.g,rows);
+      };
 
       function boot() {
         loadPalette();
@@ -4011,6 +4211,7 @@
         }
         window.addEventListener("resize", onResize);
         switchScenario("walk");
+        try{if(localStorage.getItem("kineta.theme")==="dark")$("#theme-btn").click()}catch{}
         lastT = performance.now();
         requestAnimationFrame(loop);
       }
